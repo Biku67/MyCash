@@ -179,17 +179,17 @@ Route::post('/test/transaksi', function (Request $request) {
 
 // ─── 4. MOBILE APP ENDPOINTS (React Native / Mobile Client) ───────────────────────
 
-// API Mobile: Login (Mendukung Email atau NIS)
+// API Mobile: Login (Mendukung Email, NIS Siswa/Bendahara, atau NIP Wali Kelas)
 Route::post('/mobile/login', function (Request $request) {
     $request->validate([
         'login' => 'required|string',
         'password' => 'required|string',
     ]);
 
-    $login = $request->input('login');
+    $login = trim($request->input('login'));
     $password = $request->input('password');
 
-    // Cari user via email atau NIS (Siswa / Bendahara)
+    // Cari user via email, NIS (Siswa / Bendahara), atau NIP (Wali Kelas)
     $user = null;
     if (filter_var($login, FILTER_VALIDATE_EMAIL)) {
         $user = \App\Models\User::where('email', $login)->first();
@@ -201,6 +201,11 @@ Route::post('/mobile/login', function (Request $request) {
             $bendahara = \App\Models\Bendahara::where('nis', $login)->first();
             if ($bendahara && $bendahara->user) {
                 $user = $bendahara->user;
+            } else {
+                $wali = \App\Models\WaliKelas::where('nip', $login)->first();
+                if ($wali && $wali->user) {
+                    $user = $wali->user;
+                }
             }
         }
     }
@@ -208,7 +213,7 @@ Route::post('/mobile/login', function (Request $request) {
     if (!$user || !\Illuminate\Support\Facades\Hash::check($password, $user->password)) {
         return response()->json([
             'status' => 'error',
-            'message' => 'NIS/Email atau Password salah.'
+            'message' => 'NIS/NIP/Email atau Password salah.'
         ], 401);
     }
 
@@ -219,7 +224,14 @@ Route::post('/mobile/login', function (Request $request) {
         ], 403);
     }
 
-    $role = $user->roles->first()?->name ?? $user->role ?? 'siswa';
+    $role = strtolower($user->roles->first()?->name ?? $user->role ?? 'siswa');
+
+    if ($role === 'admin') {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Aplikasi MyCash Mobile khusus untuk role Kelas (Siswa, Bendahara, dan Wali Kelas). Silakan gunakan MyCash Web untuk Super Admin.'
+        ], 403);
+    }
 
     $siswaData = null;
     $bendaharaData = null;
@@ -238,15 +250,18 @@ Route::post('/mobile/login', function (Request $request) {
         $bendaharaData = [
             'id' => $user->bendahara->id,
             'nama' => $user->bendahara->nama,
+            'nis' => $user->bendahara->nis,
             'kode_kelas' => $user->bendahara->kode_kelas,
         ];
         $kodeKelas = $user->bendahara->kode_kelas;
     } elseif ($user->waliKelas) {
+        $firstKelas = $user->waliKelas->kelas()->first();
         $waliKelasData = [
             'id' => $user->waliKelas->id,
             'nama' => $user->waliKelas->nama,
+            'nip' => $user->waliKelas->nip,
         ];
-        $kodeKelas = $user->waliKelas->kelas->first()?->kode_kelas;
+        $kodeKelas = $firstKelas?->kode_kelas;
     }
 
     return response()->json([
@@ -265,37 +280,58 @@ Route::post('/mobile/login', function (Request $request) {
     ]);
 });
 
-// API Mobile: Dashboard (Statistik Kas Kelas & Status Kelunasan Siswa)
+// API Mobile: Dashboard (Statistik Kas Kelas, Checklist Siswa Kelas & Status Kelunasan Siswa)
 Route::get('/mobile/dashboard', function (Request $request) {
     $userId = $request->query('user_id');
     $kodeKelas = $request->query('kode_kelas');
 
-    $user = \App\Models\User::find($userId);
+    $user = $userId ? \App\Models\User::find($userId) : null;
     $student = $user?->siswa;
 
-    if (!$kodeKelas && $student) {
-        $kodeKelas = $student->kode_kelas;
+    if (!$kodeKelas && $user) {
+        if ($user->siswa) {
+            $kodeKelas = $user->siswa->kode_kelas;
+        } elseif ($user->bendahara) {
+            $kodeKelas = $user->bendahara->kode_kelas;
+        } elseif ($user->waliKelas) {
+            $kodeKelas = $user->waliKelas->kelas()->first()?->kode_kelas;
+        }
     }
 
-    $kelas = \App\Models\Kelas::where('kode_kelas', $kodeKelas)->first();
+    $kelas = $kodeKelas
+        ? \App\Models\Kelas::with(['waliKelas', 'bendahara'])->where('kode_kelas', $kodeKelas)->first()
+        : null;
 
     if (!$kelas) {
-        $kelas = \App\Models\Kelas::first();
+        $kelas = \App\Models\Kelas::with(['waliKelas', 'bendahara'])->first();
         $kodeKelas = $kelas?->kode_kelas;
     }
 
     $feePeriodType = $kelas->tipe_periode ?? 'bulanan';
     $feeAmount = (float)($kelas->nominal_standar ?? 20000);
     $periods = $kelas ? $kelas->getPeriods() : [];
+    $totalTarget = count($periods) * $feeAmount;
 
-    // Ringkasan Pembayaran Siswa (jika login sebagai siswa)
-    $studentStatus = null;
-    if ($student) {
-        $details = \App\Models\DetailTransaksiKas::where('id_siswa', $student->id)
-            ->whereNotNull('periode')
-            ->get();
+    // Hitung status checklist seluruh siswa di kelas (untuk Bendahara & Wali Kelas, serta pengambilan status Siswa)
+    $rawStudents = $kodeKelas
+        ? \App\Models\Siswa::where('kode_kelas', $kodeKelas)
+            ->with(['detailTransaksiKas' => function ($query) use ($kelas) {
+                if ($kelas && $kelas->last_reset_at) {
+                    $query->where('created_at', '>', $kelas->last_reset_at);
+                }
+            }])
+            ->orderBy('nama', 'asc')
+            ->get()
+        : collect();
 
+    $studentsChecklist = [];
+    $siswaLunasCount = 0;
+    $siswaPaidCount = 0;
+
+    foreach ($rawStudents as $s) {
+        $details = $s->detailTransaksiKas->whereNotNull('periode');
         $periodTotals = $details->groupBy('periode')->map(fn($group) => (float)$group->sum('nominal'));
+
         $paidPeriods = [];
         $partialPeriods = [];
         foreach ($periods as $period) {
@@ -308,7 +344,6 @@ Route::get('/mobile/dashboard', function (Request $request) {
         }
 
         $contributed = (float)$details->sum('nominal');
-        $totalTarget = count($periods) * $feeAmount;
         $outstandingDebt = max(0.0, $totalTarget - $contributed);
 
         $statusStr = 'Up to Date';
@@ -316,10 +351,17 @@ Route::get('/mobile/dashboard', function (Request $request) {
             $statusStr = $contributed > 0 ? 'Pending' : 'Overdue';
         }
 
-        $studentStatus = [
-            'id_siswa' => $student->id,
-            'nama' => $student->nama,
-            'nis' => $student->nis,
+        if ($outstandingDebt <= 0 && $totalTarget > 0) {
+            $siswaLunasCount++;
+        }
+        if ($contributed > 0) {
+            $siswaPaidCount++;
+        }
+
+        $studentsChecklist[] = [
+            'id_siswa' => $s->id,
+            'nama' => $s->nama,
+            'nis' => $s->nis ?? '-',
             'contributed' => $contributed,
             'outstanding_debt' => $outstandingDebt,
             'status' => $statusStr,
@@ -328,48 +370,58 @@ Route::get('/mobile/dashboard', function (Request $request) {
         ];
     }
 
-    // Rekap Keseluruhan Kas Kelas
+    $totalSiswa = count($studentsChecklist);
+    $siswaUnpaidCount = max(0, $totalSiswa - $siswaPaidCount);
+    $complianceRate = $totalSiswa > 0 ? (int)round(($siswaPaidCount / $totalSiswa) * 100) : 0;
+
+    // Ringkasan Pembayaran Siswa (jika login sebagai siswa)
+    $studentStatus = null;
+    if ($student) {
+        $matched = collect($studentsChecklist)->firstWhere('id_siswa', $student->id);
+        if ($matched) {
+            $studentStatus = $matched;
+        } else {
+            $studentStatus = [
+                'id_siswa' => $student->id,
+                'nama' => $student->nama,
+                'nis' => $student->nis ?? '-',
+                'contributed' => 0.0,
+                'outstanding_debt' => $totalTarget,
+                'status' => 'Overdue',
+                'paid_periods' => [],
+                'partial_periods' => [],
+            ];
+        }
+    }
+
+    // Rekap Keseluruhan Kas Kelas & Bulan Ini
     $pemasukan = (float)\App\Models\TransaksiKas::where('kode_kelas', $kodeKelas)
-        ->where('jenis_transaksi', 'pemasukan')
+        ->pemasukan()
         ->sum('total_nominal');
 
     $pengeluaran = (float)\App\Models\TransaksiKas::where('kode_kelas', $kodeKelas)
-        ->where('jenis_transaksi', 'pengeluaran')
+        ->pengeluaran()
         ->sum('total_nominal');
 
-    return response()->json([
-        'status' => 'success',
-        'data' => [
-            'kelas' => [
-                'kode_kelas' => $kelas?->kode_kelas,
-                'nama_kelas' => $kelas?->nama_kelas,
-                'saldo_kas' => (float)($kelas?->saldo_kas ?? ($pemasukan - $pengeluaran)),
-                'tipe_periode' => $feePeriodType,
-                'nominal_standar' => $feeAmount,
-                'total_pemasukan' => $pemasukan,
-                'total_pengeluaran' => $pengeluaran,
-            ],
-            'periods' => $periods,
-            'siswa_status' => $studentStatus,
-        ]
-    ]);
-});
+    $startOfMonth = now()->startOfMonth()->toDateString();
+    $endOfMonth = now()->endOfMonth()->toDateString();
 
-// API Mobile: Riwayat Transaksi Kas
-Route::get('/mobile/history', function (Request $request) {
-    $kodeKelas = $request->query('kode_kelas');
+    $masukBulanIni = (float)\App\Models\TransaksiKas::where('kode_kelas', $kodeKelas)
+        ->pemasukan()
+        ->whereBetween('tanggal_transaksi', [$startOfMonth, $endOfMonth])
+        ->sum('total_nominal');
 
-    if (!$kodeKelas) {
-        $userId = $request->query('user_id');
-        $user = \App\Models\User::find($userId);
-        $kodeKelas = $user?->siswa?->kode_kelas ?? $user?->bendahara?->kode_kelas ?? \App\Models\Kelas::first()?->kode_kelas;
-    }
+    $keluarBulanIni = (float)\App\Models\TransaksiKas::where('kode_kelas', $kodeKelas)
+        ->pengeluaran()
+        ->whereBetween('tanggal_transaksi', [$startOfMonth, $endOfMonth])
+        ->sum('total_nominal');
 
-    $transactions = \App\Models\TransaksiKas::with('kategori')
+    // 5 Transaksi Terbaru Kelas (untuk Beranda Bendahara & Wali Kelas)
+    $recentTransactions = \App\Models\TransaksiKas::with(['kategori', 'bendahara', 'jenisTransaksi'])
         ->where('kode_kelas', $kodeKelas)
         ->latest('tanggal_transaksi')
         ->latest('id')
-        ->take(30)
+        ->take(5)
         ->get()
         ->map(function ($t) {
             return [
@@ -377,10 +429,86 @@ Route::get('/mobile/history', function (Request $request) {
                 'jenis_transaksi' => $t->jenis_transaksi,
                 'total_nominal' => (float)$t->total_nominal,
                 'tanggal_transaksi' => $t->tanggal_transaksi?->format('d M Y') ?? (string)$t->tanggal_transaksi,
-                'kategori' => $t->kategori?->nama_kategori ?? 'Umum',
+                'kategori' => $t->kategori?->nama_kategori ?? 'Kas Umum',
                 'keterangan' => $t->keterangan ?? '-',
+                'bendahara' => $t->bendahara?->nama ?? '-',
             ];
-        });
+        })
+        ->values();
+
+    return response()->json([
+        'status' => 'success',
+        'data' => [
+            'kelas' => [
+                'kode_kelas' => $kelas?->kode_kelas,
+                'nama_kelas' => $kelas?->nama_kelas,
+                'saldo_kas' => max(0.0, $pemasukan - $pengeluaran),
+                'tipe_periode' => $feePeriodType,
+                'nominal_standar' => $feeAmount,
+                'total_pemasukan' => $pemasukan,
+                'total_pengeluaran' => $pengeluaran,
+                'masuk_bulan_ini' => $masukBulanIni,
+                'keluar_bulan_ini' => $keluarBulanIni,
+                'total_siswa' => $totalSiswa,
+                'siswa_lunas_count' => $siswaLunasCount,
+                'siswa_paid_count' => $siswaPaidCount,
+                'siswa_unpaid_count' => $siswaUnpaidCount,
+                'compliance_rate' => $complianceRate,
+                'nama_wali_kelas' => $kelas?->waliKelas?->nama ?? '-',
+                'nama_bendahara' => $kelas?->bendahara?->first()?->nama ?? '-',
+            ],
+            'periods' => $periods,
+            'siswa_status' => $studentStatus,
+            'students_checklist' => $studentsChecklist,
+            'recent_transactions' => $recentTransactions,
+        ]
+    ]);
+});
+
+// API Mobile: Riwayat & Laporan Transaksi Kas (Lengkap dengan Saldo Berjalan / Running Balance)
+Route::get('/mobile/history', function (Request $request) {
+    $kodeKelas = $request->query('kode_kelas');
+
+    if (!$kodeKelas) {
+        $userId = $request->query('user_id');
+        $user = $userId ? \App\Models\User::find($userId) : null;
+        $kodeKelas = $user?->siswa?->kode_kelas
+            ?? $user?->bendahara?->kode_kelas
+            ?? $user?->waliKelas?->kelas()->first()?->kode_kelas
+            ?? \App\Models\Kelas::first()?->kode_kelas;
+    }
+
+    // Urutkan kronologis dari awal untuk menghitung saldo berjalan (running balance) seperti di Web ReportController
+    $chronological = \App\Models\TransaksiKas::with(['kategori', 'bendahara', 'jenisTransaksi'])
+        ->where('kode_kelas', $kodeKelas)
+        ->orderBy('tanggal_transaksi', 'asc')
+        ->orderBy('id', 'asc')
+        ->get();
+
+    $runningBalance = 0.0;
+    $mapped = $chronological->map(function ($t) use (&$runningBalance) {
+        $nominal = (float)$t->total_nominal;
+        $jenis = $t->jenis_transaksi;
+        if ($jenis === 'pemasukan') {
+            $runningBalance += $nominal;
+        } else {
+            $runningBalance -= $nominal;
+        }
+
+        return [
+            'id' => $t->id,
+            'jenis_transaksi' => $jenis,
+            'total_nominal' => $nominal,
+            'running_balance' => max(0.0, $runningBalance),
+            'tanggal_transaksi' => $t->tanggal_transaksi?->format('d M Y') ?? (string)$t->tanggal_transaksi,
+            'kategori' => $t->kategori?->nama_kategori ?? 'Kas Umum',
+            'keterangan' => $t->keterangan ?? '-',
+            'bendahara' => $t->bendahara?->nama ?? '-',
+        ];
+    });
+
+    // Kembalikan urutan terbaru di atas (latest first) untuk tampilan Mobile
+    $transactions = $mapped->reverse()->values();
 
     return response()->json([
         'status' => 'success',

@@ -177,7 +177,7 @@
                 <img src="{{ asset('assets/logo-mycash.png') }}" alt="Logo MyCash" class="w-10 h-10 object-contain">
                 <span class="text-lg font-bold text-white tracking-tight" style="font-family:'Manrope',sans-serif;">MyCash</span>
             </a>
-            <button @click="sidebarOpen = false" class="lg:hidden text-white/60 hover:text-white">
+            <button @click="sidebarOpen = false" class="lg:hidden text-white/60 hover:text-white" aria-label="Tutup sidebar">
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
@@ -241,10 +241,10 @@
             <div class="flex items-center gap-2.5 sm:gap-3">
                 <span class="text-xs text-gray-400 hidden lg:block">{{ now()->format('d M Y') }}</span>
                 <span class="text-xs font-semibold px-2.5 py-1 bg-navy/10 text-navy rounded-full truncate max-w-[150px] sm:max-w-none">{{ Auth::user()->name }}</span>
-                <button type="button" onclick="window.dispatchEvent(new CustomEvent('start-tour'))" class="p-1.5 text-gray-400 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center" title="Panduan Alur MyCash">
+                <button type="button" onclick="window.dispatchEvent(new CustomEvent('start-tour'))" class="p-1.5 text-gray-400 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center" title="Panduan Alur MyCash" aria-label="Panduan Alur MyCash">
                     <span class="material-symbols-outlined text-xl">help</span>
                 </button>
-                <a href="{{ route('logout.get') }}" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout">
+                <a href="{{ route('logout.get') }}" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout" aria-label="Logout">
                     <span class="material-symbols-outlined text-xl">logout</span>
                 </a>
             </div>
@@ -263,6 +263,7 @@
          x-transition:leave-start="opacity-100 backdrop-blur-sm"
          x-transition:leave-end="opacity-0 backdrop-blur-none"
          @click="fluidMenuOpen = false"
+         @keydown.escape.window="fluidMenuOpen = false"
          class="fixed inset-0 z-40 bg-black/25 lg:hidden"
          style="display:none;"></div>
 
@@ -319,15 +320,17 @@
             <span class="text-[10px] tracking-tight">Laporan</span>
         </a>
 
-        <!-- 4. Profil Tab -->
-        <a href="{{ route('profile.edit') }}"
-           class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all {{ request()->routeIs('profile.*') ? 'text-navy font-bold' : 'text-gray-400 hover:text-gray-600' }}">
-            <span class="material-symbols-outlined text-2xl {{ request()->routeIs('profile.*') ? 'fill-icon text-navy' : '' }}">person</span>
-            <span class="text-[10px] tracking-tight">Profil</span>
+        <!-- 4. Status Iuran Tab -->
+        <a href="{{ route('wali-kelas.checklist.index') }}"
+           class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all {{ request()->routeIs('wali-kelas.checklist.*') ? 'text-navy font-bold' : 'text-gray-400 hover:text-gray-600' }}">
+            <span class="material-symbols-outlined text-2xl {{ request()->routeIs('wali-kelas.checklist.*') ? 'fill-icon text-navy' : '' }}">checklist</span>
+            <span class="text-[10px] tracking-tight">Status Iuran</span>
         </a>
 
         <!-- 4. FLUID MENU TRIGGER (Icon Transition: Menu <-> X) -->
         <button @click="fluidMenuOpen = !fluidMenuOpen"
+                :aria-expanded="fluidMenuOpen.toString()"
+                aria-label="Menu navigasi tambahan"
                 class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all focus:outline-none group active:scale-90"
                 :class="fluidMenuOpen ? 'text-navy font-bold' : 'text-gray-400 hover:text-gray-600'">
             

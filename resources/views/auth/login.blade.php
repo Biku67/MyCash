@@ -123,6 +123,11 @@
                         Guru & Admin dengan <span class="text-slate-800 font-semibold">Email</span>
                     </p>
                 </div>
+
+                <div class="mt-4">
+                    <span class="material-symbols-outlined text-xs sm:text-sm">arrow_back</span>
+                    <a href="{{ url('/') }}" class="text-xs sm:text-sm text-slate-600 cursor-pointer select-none hover:text-[#1B4F72] transition-colors">Kembali ke Beranda</a>
+                </div>
             </div>
         </div>
 

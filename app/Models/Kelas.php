@@ -201,8 +201,8 @@ class Kelas extends Model
      */
     public function getSaldoKasAttribute(): float
     {
-        $in = (float)$this->transaksiKas()->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-        $out = (float)$this->transaksiKas()->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+        $in = (float)$this->transaksiKas()->pemasukan()->sum('total_nominal');
+        $out = (float)$this->transaksiKas()->pengeluaran()->sum('total_nominal');
         return max(0.0, $in - $out);
     }
 }

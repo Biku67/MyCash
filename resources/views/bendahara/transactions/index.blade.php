@@ -28,13 +28,13 @@
         <table id="transactionsTable" class="w-full table-clean table-responsive-cards text-left border-collapse text-xs sm:text-sm">
             <thead>
                 <tr>
-                    <th class="w-10 text-center">No</th>
+                    <th class="w-12 text-center">No</th>
                     <th class="w-28">Tanggal</th>
-                    <th class="min-w-[130px]">Kategori</th>
+                    <th class="w-40">Kategori</th>
                     <th>Deskripsi</th>
-                    <th class="w-24 text-center">Tipe</th>
-                    <th class="text-right w-32">Jumlah</th>
-                    <th class="text-center w-20">Aksi</th>
+                    <th class="w-28 text-center">Tipe</th>
+                    <th class="text-right w-36">Jumlah</th>
+                    <th class="text-right whitespace-nowrap w-px">Aksi</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -64,7 +64,7 @@ $(document).ready(function() {
             { data: 'keterangan_display', name: 'keterangan', className: 'text-xs sm:text-sm text-gray-800' },
             { data: 'type_badge', name: 'jenis_transaksi', className: 'whitespace-nowrap text-center' },
             { data: 'amount_display', name: 'total_nominal', className: 'whitespace-nowrap text-right text-xs sm:text-sm font-bold' },
-            { data: 'actions', name: 'actions', className: 'whitespace-nowrap text-center', orderable: false, searchable: false }
+            { data: 'actions', name: 'actions', className: 'whitespace-nowrap text-right', orderable: false, searchable: false }
         ],
         createdRow: function(row, data, dataIndex) {
             const labels = ['No', 'Tanggal', 'Kategori', 'Deskripsi', 'Tipe', 'Jumlah', 'Aksi'];
@@ -97,10 +97,11 @@ $(document).ready(function() {
     });
 });
 
-function confirmDeleteTransaction(deleteUrl, description, amount, user) {
+function confirmDeleteTransaction(deleteUrl, description, amount, user = '') {
+    const userDetail = user ? ` (${user})` : '';
     Swal.fire({
         title: 'Hapus Transaksi?',
-        html: `<p class="text-xs sm:text-sm text-gray-600 mb-2">Anda akan menghapus transaksi:<br><strong class="text-gray-900">${description} ${user}</strong> (Rp ${amount}).</p><p class="text-[11px] text-red-500 font-medium mb-2">Tindakan ini akan membatalkan alokasi kas terkait dan terekam di riwayat log.</p><p class="text-xs font-semibold text-gray-700 text-left">Alasan Penghapusan <span class="text-red-500">*</span>:</p>`,
+        html: `<p class="text-xs sm:text-sm text-gray-600 mb-2">Anda akan menghapus transaksi:<br><strong class="text-gray-900">${description}${userDetail}</strong> (Rp ${amount}).</p><p class="text-[11px] text-red-500 font-medium mb-2">Tindakan ini akan membatalkan alokasi kas terkait dan terekam di riwayat log.</p><p class="text-xs font-semibold text-gray-700 text-left">Alasan Penghapusan <span class="text-red-500">*</span>:</p>`,
         input: 'text',
         inputPlaceholder: 'Tulis alasan penghapusan (wajib diisi)...',
         inputAttributes: {

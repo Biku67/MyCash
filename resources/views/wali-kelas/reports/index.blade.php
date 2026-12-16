@@ -20,19 +20,99 @@
 
         @if($kelas)
             <div id="tour-wali-report-actions" class="flex flex-wrap items-center gap-2.5">
-                <a id="btnExportExcel" 
-                   href="{{ route('wali-kelas.report.exportExcel', array_filter(['kode_kelas' => $selectedKodeKelas, 'start_date' => $startDate, 'end_date' => $endDate, 'category_id' => $categoryId, 'type' => $type])) }}" 
-                   title="Unduh Buku Kas Umum ke Excel (.xlsx)"
-                   class="py-2.5 px-3 text-xs inline-flex items-center gap-1.5 bg-white text-emerald-700 border border-slate-200 hover:bg-emerald-50 rounded-xl font-semibold transition-all">
-                    <span class="material-symbols-outlined text-base">table</span> Ekspor Excel
-                </a>
-                <a id="btnExportPdf" 
-                   href="{{ route('wali-kelas.report.exportPdf', array_filter(['kode_kelas' => $selectedKodeKelas, 'start_date' => $startDate, 'end_date' => $endDate, 'category_id' => $categoryId, 'type' => $type])) }}" 
-                   target="_blank"
-                   title="Cetak Buku Kas PDF (Buka di Tab Baru)"
-                   class="py-2.5 px-3 text-xs inline-flex items-center gap-1.5 bg-white text-rose-700 border border-slate-200 hover:bg-rose-50 rounded-xl font-semibold transition-all">
-                    <span class="material-symbols-outlined text-base">picture_as_pdf</span> Cetak PDF
-                </a>
+                <!-- Dropdown Ekspor Excel -->
+                <div class="relative" x-data="{ openExcel: false }" @click.outside="openExcel = false" @keydown.escape.window="openExcel = false">
+                    <button type="button" 
+                            @click="openExcel = !openExcel"
+                            id="btnExportExcelDropdown"
+                            class="py-2.5 px-3 text-xs inline-flex items-center gap-1.5 bg-white text-emerald-700 border border-slate-200 hover:bg-emerald-50 rounded-xl font-semibold transition-all shadow-xs"
+                            :aria-expanded="openExcel.toString()">
+                        <span class="material-symbols-outlined text-base">table</span>
+                        <span>Ekspor Excel</span>
+                        <span class="material-symbols-outlined text-sm transition-transform duration-200" :class="{ 'rotate-180': openExcel }">expand_more</span>
+                    </button>
+                    <div x-show="openExcel" 
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-95"
+                         x-transition:enter-end="opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         class="absolute left-0 sm:right-0 sm:left-auto mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50 text-xs"
+                         style="display: none;">
+                        <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                            Pilih Format Laporan Excel
+                        </div>
+                        <a id="btnExportExcel"
+                           href="{{ route('wali-kelas.report.exportExcel', array_filter(['kode_kelas' => $selectedKodeKelas, 'start_date' => $startDate, 'end_date' => $endDate, 'category_id' => $categoryId, 'type' => $type])) }}"
+                           @click="openExcel = false"
+                           class="flex items-start gap-2.5 px-3 py-2 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors">
+                            <span class="material-symbols-outlined text-emerald-600 text-lg mt-0.5">account_balance_wallet</span>
+                            <div>
+                                <div class="font-semibold text-xs">Buku Kas (Keseluruhan Transaksi)</div>
+                                <div class="text-[10px] text-slate-400">Mutasi arus kas umum & saldo berjalan</div>
+                            </div>
+                        </a>
+                        <a id="btnExportStudentExcel"
+                           href="{{ route('wali-kelas.report.exportStudentExcel', ['kode_kelas' => $selectedKodeKelas]) }}"
+                           @click="openExcel = false"
+                           class="flex items-start gap-2.5 px-3 py-2 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors border-t border-slate-100">
+                            <span class="material-symbols-outlined text-emerald-600 text-lg mt-0.5">group</span>
+                            <div>
+                                <div class="font-semibold text-xs">Rekap Kas Siswa (Matriks Pembayaran)</div>
+                                <div class="text-[10px] text-slate-400">Status iuran tiap siswa per periode</div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Dropdown Cetak PDF -->
+                <div class="relative" x-data="{ openPdf: false }" @click.outside="openPdf = false" @keydown.escape.window="openPdf = false">
+                    <button type="button" 
+                            @click="openPdf = !openPdf"
+                            id="btnExportPdfDropdown"
+                            class="py-2.5 px-3 text-xs inline-flex items-center gap-1.5 bg-white text-rose-700 border border-slate-200 hover:bg-rose-50 rounded-xl font-semibold transition-all shadow-xs"
+                            :aria-expanded="openPdf.toString()">
+                        <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+                        <span>Cetak PDF</span>
+                        <span class="material-symbols-outlined text-sm transition-transform duration-200" :class="{ 'rotate-180': openPdf }">expand_more</span>
+                    </button>
+                    <div x-show="openPdf" 
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-95"
+                         x-transition:enter-end="opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         class="absolute left-0 sm:right-0 sm:left-auto mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50 text-xs"
+                         style="display: none;">
+                        <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                            Pilih Format Laporan PDF
+                        </div>
+                        <a id="btnExportPdf"
+                           href="{{ route('wali-kelas.report.exportPdf', array_filter(['kode_kelas' => $selectedKodeKelas, 'start_date' => $startDate, 'end_date' => $endDate, 'category_id' => $categoryId, 'type' => $type])) }}"
+                           target="_blank"
+                           @click="openPdf = false"
+                           class="flex items-start gap-2.5 px-3 py-2 text-slate-700 hover:bg-rose-50 hover:text-rose-800 transition-colors">
+                            <span class="material-symbols-outlined text-rose-600 text-lg mt-0.5">menu_book</span>
+                            <div>
+                                <div class="font-semibold text-xs">Buku Kas (Keseluruhan Transaksi)</div>
+                                <div class="text-[10px] text-slate-400">Format portrait dengan tanda tangan resmi</div>
+                            </div>
+                        </a>
+                        <a id="btnExportStudentPdf"
+                           href="{{ route('wali-kelas.report.exportStudentPdf', ['kode_kelas' => $selectedKodeKelas]) }}"
+                           target="_blank"
+                           @click="openPdf = false"
+                           class="flex items-start gap-2.5 px-3 py-2 text-slate-700 hover:bg-rose-50 hover:text-rose-800 transition-colors border-t border-slate-100">
+                            <span class="material-symbols-outlined text-rose-600 text-lg mt-0.5">badge</span>
+                            <div>
+                                <div class="font-semibold text-xs">Rekap Kas Siswa (Matriks Pembayaran)</div>
+                                <div class="text-[10px] text-slate-400">Format landscape matriks checklist siswa</div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
             </div>
         @endif
     </div>
@@ -80,8 +160,12 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jenis Transaksi</label>
                         <select name="type" id="typeSelect" x-model="selectedType" class="ui selection dropdown input-clean w-full">
                             <option value="all" {{ $type === 'all' ? 'selected' : '' }}>Semua (Pemasukan & Pengeluaran)</option>
-                            <option value="pemasukan" {{ $type === 'pemasukan' ? 'selected' : '' }}>Hanya Pemasukan</option>
-                            <option value="pengeluaran" {{ $type === 'pengeluaran' ? 'selected' : '' }}>Hanya Pengeluaran</option>
+                            @forelse($jenisTransaksiList ?? [] as $jt)
+                                <option value="{{ strtolower($jt->nama) }}" {{ $type === strtolower($jt->nama) ? 'selected' : '' }}>Hanya {{ $jt->nama }}</option>
+                            @empty
+                                <option value="pemasukan" {{ $type === 'pemasukan' ? 'selected' : '' }}>Hanya Pemasukan</option>
+                                <option value="pengeluaran" {{ $type === 'pengeluaran' ? 'selected' : '' }}>Hanya Pengeluaran</option>
+                            @endforelse
                         </select>
                     </div>
                     <div>

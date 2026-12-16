@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreKelasRequest;
+use App\Http\Requests\UpdateKelasRequest;
 use Illuminate\Http\Request;
 use App\Models\Kelas;
 use App\Models\WaliKelas;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Yajra\DataTables\Facades\DataTables;
 
 class KelasController extends Controller
@@ -73,15 +77,17 @@ class KelasController extends Controller
                     $nama = htmlspecialchars($k->nama_kelas, ENT_QUOTES, 'UTF-8');
 
                     return '
-                    <div class="flex items-center justify-end gap-1">
-                        <a href="' . $editUrl . '" class="p-1.5 text-gray-400 hover:text-navy hover:bg-navy/5 rounded-lg transition-colors" title="Edit Kelas">
-                            <span class="material-symbols-outlined text-lg">edit</span>
+                    <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <a href="' . $editUrl . '" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-all shadow-xs" title="Edit Kelas">
+                            <span class="material-symbols-outlined text-sm text-slate-500">edit</span>
+                            <span>Edit</span>
                         </a>
-                        <form method="POST" action="' . $deleteUrl . '" onsubmit="return confirmDeleteKelas(event, \'' . $nama . '\')">
+                        <form method="POST" action="' . $deleteUrl . '" onsubmit="return confirmDeleteKelas(event, \'' . $nama . '\')" class="m-0 inline-flex">
                             ' . csrf_field() . '
                             ' . method_field('DELETE') . '
-                            <button type="submit" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Kelas">
-                                <span class="material-symbols-outlined text-lg">delete</span>
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg transition-all shadow-xs" title="Hapus Kelas">
+                                <span class="material-symbols-outlined text-sm text-rose-500">delete</span>
+                                <span>Hapus</span>
                             </button>
                         </form>
                     </div>';
@@ -103,31 +109,19 @@ class KelasController extends Controller
         return view('admin.kelas.create', compact('waliKelasList'));
     }
 
-    public function store(Request $request)
+    public function store(StoreKelasRequest $request)
     {   
-        if (empty($request->kode_kelas) && $request->filled('nama_kelas')) {
-            $request->merge(['kode_kelas' => Kelas::generateUniqueKodeKelas($request->nama_kelas)]);
-        } elseif ($request->filled('kode_kelas')) {
-            $request->merge(['kode_kelas' => strtoupper(trim((string)$request->kode_kelas))]);
-        }
-
-        $validated = $request->validate([
-            'kode_kelas'      => 'required|string|max:30|unique:kelas,kode_kelas',
-            'nama_kelas'      => 'required|string|max:100',
-            'id_wali_kelas'   => 'nullable|exists:wali_kelas,id',
-            'tipe_periode'    => 'nullable|in:mingguan,bulanan',
-            'nominal_standar' => 'nullable|numeric|min:0',
-        ], [
-            'kode_kelas.unique' => 'Kode kelas ini sudah digunakan. Harap gunakan nama kelas lain atau tentukan kode yang unik.',
-            'nominal_standar.min' => 'Nominal standar tidak boleh negatif.',
-        ]);
-
+        $validated = $request->validated();
         $validated['tipe_periode'] = $validated['tipe_periode'] ?? 'bulanan';
         $validated['nominal_standar'] = $validated['nominal_standar'] ?? 20000;
 
-        Kelas::create($validated);
-
-        return redirect()->route('admin.kelas.index')->with('success', "Data Kelas {$validated['nama_kelas']} ({$validated['kode_kelas']}) berhasil ditambahkan.");
+        try {
+            Kelas::create($validated);
+            return redirect()->route('admin.kelas.index')->with('success', "Data Kelas {$validated['nama_kelas']} ({$validated['kode_kelas']}) berhasil ditambahkan.");
+        } catch (\Throwable $e) {
+            Log::error('Gagal menambahkan kelas: ' . $e->getMessage(), ['exception' => $e, 'data' => $validated]);
+            return back()->withInput()->with('error', 'Gagal menambahkan kelas: ' . $e->getMessage());
+        }
     }
 
     public function edit($id)
@@ -137,26 +131,10 @@ class KelasController extends Controller
         return view('admin.kelas.edit', compact('kelas', 'waliKelasList'));
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateKelasRequest $request, $id)
     {
         $kelas = Kelas::findOrFail($id);
-
-        if (empty($request->kode_kelas) && $request->filled('nama_kelas')) {
-            $request->merge(['kode_kelas' => Kelas::generateKodeKelas($request->nama_kelas)]);
-        } else {
-            $request->merge(['kode_kelas' => strtoupper(trim((string)$request->kode_kelas))]);
-        }
-
-        $validated = $request->validate([
-            'kode_kelas'      => 'required|string|max:30|unique:kelas,kode_kelas,' . $kelas->id,
-            'nama_kelas'      => 'required|string|max:100',
-            'id_wali_kelas'   => 'nullable|exists:wali_kelas,id',
-            'tipe_periode'    => 'nullable|in:mingguan,bulanan',
-            'nominal_standar' => 'nullable|numeric|min:0',
-        ], [
-            'kode_kelas.unique' => 'Kode kelas ini sudah digunakan oleh kelas lain.',
-            'nominal_standar.min' => 'Nominal standar tidak boleh negatif.',
-        ]);
+        $validated = $request->validated();
 
         if (!isset($validated['tipe_periode'])) {
             $validated['tipe_periode'] = $kelas->tipe_periode;
@@ -168,42 +146,48 @@ class KelasController extends Controller
         $oldKode = $kelas->kode_kelas;
         $newKode = $validated['kode_kelas'];
 
-        if ($oldKode !== $newKode) {
-            \DB::transaction(function () use ($kelas, $validated, $oldKode, $newKode) {
-                // 1. Create a temporary bridge key
-                $tempKode = 'TMP_' . strtoupper(substr(md5(uniqid()), 0, 10));
-                \DB::table('kelas')->insert([
-                    'kode_kelas'      => $tempKode,
-                    'nama_kelas'      => 'BRIDGE_TEMP',
-                    'tipe_periode'    => $kelas->tipe_periode,
-                    'nominal_standar' => $kelas->nominal_standar,
-                    'created_at'      => now(),
-                    'updated_at'      => now(),
-                ]);
+        try {
+            if ($oldKode !== $newKode) {
+                DB::transaction(function () use ($kelas, $validated, $oldKode, $newKode) {
+                    // 1. Create a temporary bridge key
+                    $tempKode = 'TMP_' . strtoupper(substr(md5(uniqid()), 0, 10));
+                    DB::table('kelas')->insert([
+                        'kode_kelas'      => $tempKode,
+                        'nama_kelas'      => 'BRIDGE_TEMP',
+                        'tipe_periode'    => $kelas->tipe_periode,
+                        'nominal_standar' => $kelas->nominal_standar,
+                        'created_at'      => now(),
+                        'updated_at'      => now(),
+                    ]);
 
-                // 2. Point all children to temp bridge key
-                \App\Models\Siswa::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
-                \App\Models\Bendahara::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
-                \App\Models\TransaksiKas::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
-                \App\Models\Pengumuman::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
+                    // 2. Point all children to temp bridge key
+                    \App\Models\Siswa::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
+                    \App\Models\Bendahara::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
+                    \App\Models\TransaksiKas::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
+                    \App\Models\Pengumuman::where('kode_kelas', $oldKode)->update(['kode_kelas' => $tempKode]);
 
-                // 3. Update original kelas to new code (preserves original ID)
+                    // 3. Update original kelas to new code (preserves original ID)
+                    $kelas->update($validated);
+
+                    // 4. Point children from bridge key to new code
+                    \App\Models\Siswa::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
+                    \App\Models\Bendahara::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
+                    \App\Models\TransaksiKas::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
+                    \App\Models\Pengumuman::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
+                    \App\Models\LogTransaksiKas::where('kode_kelas', $oldKode)->update(['kode_kelas' => $newKode]);
+
+                    // 5. Clean up temporary bridge row
+                    DB::table('kelas')->where('kode_kelas', $tempKode)->delete();
+                });
+            } else {
                 $kelas->update($validated);
+            }
 
-                // 4. Point children from bridge key to new code
-                \App\Models\Siswa::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
-                \App\Models\Bendahara::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
-                \App\Models\TransaksiKas::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
-                \App\Models\Pengumuman::where('kode_kelas', $tempKode)->update(['kode_kelas' => $newKode]);
-
-                // 5. Clean up temporary bridge row
-                \DB::table('kelas')->where('kode_kelas', $tempKode)->delete();
-            });
-        } else {
-            $kelas->update($validated);
+            return redirect()->route('admin.kelas.index')->with('success', 'Data Kelas berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal memperbarui kelas: ' . $e->getMessage(), ['exception' => $e, 'kelas_id' => $id]);
+            return back()->withInput()->with('error', 'Gagal memperbarui kelas: ' . $e->getMessage());
         }
-
-        return redirect()->route('admin.kelas.index')->with('success', 'Data Kelas berhasil diperbarui.');
     }
 
     public function destroy($id)
@@ -220,8 +204,12 @@ class KelasController extends Controller
             return redirect()->route('admin.kelas.index')->with('error', "Kelas {$kelas->nama_kelas} tidak dapat dihapus karena masih memiliki {$detailStr}.");
         }
 
-        $kelas->delete();
-
-        return redirect()->route('admin.kelas.index')->with('success', 'Data Kelas berhasil dihapus.');
+        try {
+            $kelas->delete();
+            return redirect()->route('admin.kelas.index')->with('success', 'Data Kelas berhasil dihapus.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal menghapus kelas: ' . $e->getMessage(), ['exception' => $e, 'kelas_id' => $id]);
+            return redirect()->route('admin.kelas.index')->with('error', 'Gagal menghapus kelas: ' . $e->getMessage());
+        }
     }
 }

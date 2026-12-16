@@ -31,4 +31,32 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (\App\Exceptions\SaldoKasTidakCukupException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], $e->getCode() ?: 422);
+            }
+            return back()->withInput()->with('error', $e->getMessage());
+        });
+
+        $exceptions->render(function (\App\Exceptions\SiswaHasTransactionsException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], $e->getCode() ?: 422);
+            }
+            return back()->with('error', $e->getMessage());
+        });
+
+        $exceptions->render(function (\App\Exceptions\TransaksiKasLockedException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], $e->getCode() ?: 403);
+            }
+            return back()->with('error', $e->getMessage());
+        });
+
+        $exceptions->render(function (\App\Exceptions\UnauthorizedClassAccessException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], $e->getCode() ?: 403);
+            }
+            abort(403, $e->getMessage());
+        });
     })->create();

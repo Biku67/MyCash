@@ -27,7 +27,7 @@ class BendaharaTransactionExport implements FromCollection, WithHeadings, WithSt
     public function collection(): Enumerable
     {
         $transactions = TransaksiKas::where('kode_kelas', $this->kodeKelas)
-            ->with(['kategori', 'bendahara'])
+            ->with(['kategori', 'jenisTransaksi', 'bendahara'])
             ->orderBy('tanggal_transaksi', 'desc')
             ->get();
 
@@ -36,7 +36,7 @@ class BendaharaTransactionExport implements FromCollection, WithHeadings, WithSt
             return [
                 'no' => $no++,
                 'tanggal' => Carbon::parse($tx->tanggal_transaksi)->format('d/m/Y'),
-                'jenis' => ucfirst($tx->jenis_transaksi),
+                'jenis' => $tx->jenisTransaksi->nama ?? ucfirst($tx->jenis_transaksi),
                 'kategori' => $tx->kategori->nama_kategori ?? '-',
                 'keterangan' => $tx->keterangan,
                 'nominal' => (float)$tx->total_nominal,

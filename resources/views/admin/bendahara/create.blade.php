@@ -32,26 +32,26 @@
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
-                        <input type="text" name="name" value="{{ old('name') }}" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Contoh: Muhammad Ilham">
+                        <label for="name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
+                        <input type="text" id="name" name="name" value="{{ old('name') }}" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Contoh: Muhammad Ilham">
                         @error('name') <p class="text-xs text-rose-500 mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">NIS / NIP</label>
-                        <input type="text" name="nis" value="{{ old('nis') }}" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-mono text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Nomor Induk Siswa/Pegawai">
+                        <label for="nis" class="block text-xs font-semibold text-slate-700 mb-1.5">NIS / NIP</label>
+                        <input type="text" id="nis" name="nis" value="{{ old('nis') }}" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-mono text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Nomor Induk Siswa/Pegawai">
                         @error('nis') <p class="text-xs text-rose-500 mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Handphone / WhatsApp</label>
-                        <input type="text" name="no_hp" value="{{ old('no_hp') }}" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="08xxxxxxxxxx">
+                        <label for="no_hp" class="block text-xs font-semibold text-slate-700 mb-1.5">No. Handphone / WhatsApp</label>
+                        <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp') }}" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="08xxxxxxxxxx">
                         @error('no_hp') <p class="text-xs text-rose-500 mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Kelas <span class="text-rose-500">*</span></label>
-                        <select name="kode_kelas" required class="ui search selection dropdown input-clean w-full">
+                        <label for="kode_kelas" class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Kelas <span class="text-rose-500">*</span></label>
+                        <select id="kode_kelas" name="kode_kelas" required class="ui search selection dropdown input-clean w-full">
                             <option value="">-- Pilih Kelas --</option>
                             @foreach($kelasList as $kelas)
                                 <option value="{{ $kelas->kode_kelas }}" {{ old('kode_kelas') === $kelas->kode_kelas ? 'selected' : '' }}>
@@ -74,20 +74,20 @@
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Email <span class="text-rose-500">*</span></label>
-                        <input type="email" name="email" value="{{ old('email') }}" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="bendahara@sekolah.sch.id">
+                        <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Email <span class="text-rose-500">*</span></label>
+                        <input type="email" id="email" name="email" value="{{ old('email') }}" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="bendahara@sekolah.sch.id">
                         @error('email') <p class="text-xs text-rose-500 mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password <span class="text-rose-500">*</span></label>
-                        <input type="password" name="password" required minlength="8" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Minimal 8 karakter">
+                        <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password <span class="text-rose-500">*</span></label>
+                        <input type="password" id="password" name="password" required minlength="8" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Minimal 8 karakter">
                         @error('password') <p class="text-xs text-rose-500 mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Konfirmasi Password <span class="text-rose-500">*</span></label>
-                        <input type="password" name="password_confirmation" required minlength="8" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Ketik ulang password">
+                        <label for="password_confirmation" class="block text-xs font-semibold text-slate-700 mb-1.5">Konfirmasi Password <span class="text-rose-500">*</span></label>
+                        <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Ketik ulang password">
                     </div>
                 </div>
             </div>

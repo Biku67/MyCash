@@ -56,13 +56,13 @@
             <table id="kelasTable" class="w-full table-clean table-responsive-cards text-left border-collapse text-xs sm:text-sm">
                 <thead>
                     <tr>
-                        <th class="w-10 text-center">No</th>
-                        <th class="min-w-[160px]">Kelas & Kode</th>
+                        <th class="w-12 text-center">No</th>
+                        <th>Kelas & Kode</th>
                         <th class="min-w-[170px]">Wali Kelas</th>
-                        <th class="min-w-[130px]">Bendahara</th>
+                        <th class="w-36">Bendahara</th>
                         <th class="w-24 text-center">Siswa</th>
-                        <th class="min-w-[140px]">Iuran Kas</th>
-                        <th class="text-right w-24">Aksi</th>
+                        <th class="w-40">Iuran Kas</th>
+                        <th class="text-right whitespace-nowrap w-px">Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -86,7 +86,7 @@ $(document).ready(function() {
             { data: 'bendahara_count', name: 'bendahara_count', orderable: false, searchable: false },
             { data: 'siswa_count', name: 'siswa_count', orderable: false, searchable: false, className: 'text-center' },
             { data: 'fee_parameters', name: 'nominal_standar' },
-            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right whitespace-nowrap' }
         ],
         createdRow: function(row, data, dataIndex) {
             const labels = ['No', 'Kelas & Kode', 'Wali Kelas', 'Bendahara', 'Siswa', 'Iuran Kas', 'Aksi'];

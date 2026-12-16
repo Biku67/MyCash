@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Siswa;
 use App\Models\Kelas;
+use Yajra\DataTables\Facades\DataTables;
 
 class ChecklistController extends Controller
 {
@@ -30,6 +31,10 @@ class ChecklistController extends Controller
         $kelasList = $waliKelas->kelas()->get();
 
         if ($kelasList->isEmpty()) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return DataTables::of(collect([]))->make(true);
+            }
+
             return view('wali-kelas.checklist.index', [
                 'kelasList' => collect(),
                 'kelas' => null,
@@ -93,6 +98,68 @@ class ChecklistController extends Controller
 
                 return $student;
             });
+
+        if ($request->ajax() || $request->wantsJson()) {
+            $dataTable = DataTables::of($students)
+                ->addIndexColumn()
+                ->addColumn('student_info', function ($student) {
+                    $initial = strtoupper(substr($student->nama, 0, 1));
+                    $contact = $student->user->email ?? $student->no_hp ?? '-';
+                    return '<div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-full bg-navy/10 text-navy flex items-center justify-center font-bold text-xs flex-shrink-0">
+                            ' . $initial . '
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-semibold text-gray-800 leading-tight text-xs truncate max-w-[130px]">' . e($student->nama) . '</p>
+                            <p class="text-[10px] text-gray-400 mt-0.5 truncate max-w-[130px]">' . e($contact) . '</p>
+                        </div>
+                    </div>';
+                })
+                ->addColumn('nis_formatted', function ($student) {
+                    return '<span class="font-mono text-xs text-gray-600">' . e($student->nis ?? '-') . '</span>';
+                });
+
+            foreach ($periods as $index => $period) {
+                $dataTable->addColumn('period_' . $index, function ($student) use ($period) {
+                    $isPaid = in_array($period, $student->paid_periods ?? []);
+                    $partialPaid = $student->partial_periods[$period] ?? 0;
+
+                    if ($isPaid) {
+                        return '<div class="inline-flex flex-col items-center justify-center">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-100/90 text-emerald-700 font-bold text-xs shadow-2xs" 
+                                  title="' . e($student->nama) . ' - ' . e($period) . ': Lunas">✓</span>
+                        </div>';
+                    } elseif ($partialPaid > 0) {
+                        $badge = $partialPaid >= 1000 ? round($partialPaid / 1000, 1) . 'k' : $partialPaid;
+                        return '<div class="inline-flex flex-col items-center justify-center">
+                            <span class="partial-badge inline-flex items-center justify-center px-1 h-5 rounded-md bg-amber-100 text-amber-800 font-bold text-[9px]" 
+                                  title="' . e($student->nama) . ' - ' . e($period) . ': Dicicil Rp ' . number_format($partialPaid, 0, ',', '.') . '">
+                                ' . $badge . '
+                            </span>
+                        </div>';
+                    } else {
+                        return '<div class="inline-flex flex-col items-center justify-center">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-md text-gray-300 font-bold text-xs select-none" 
+                                  title="' . e($student->nama) . ' - ' . e($period) . ': Belum Bayar">-</span>
+                        </div>';
+                    }
+                });
+            }
+
+            $dataTable->addColumn('total_contributed', function ($student) {
+                return '<span class="font-semibold text-status-lunas text-xs whitespace-nowrap">Rp ' . number_format($student->contributed, 0, ',', '.') . '</span>';
+            })
+            ->addColumn('total_debt', function ($student) {
+                return '<span class="font-semibold text-status-menunggak text-xs whitespace-nowrap">Rp ' . number_format($student->outstanding_debt, 0, ',', '.') . '</span>';
+            });
+
+            $rawColumns = array_merge(
+                ['student_info', 'nis_formatted', 'total_contributed', 'total_debt'],
+                array_map(fn($idx) => 'period_' . $idx, array_keys($periods))
+            );
+
+            return $dataTable->rawColumns($rawColumns)->make(true);
+        }
 
         return view('wali-kelas.checklist.index', compact(
             'students', 'periods', 'feePeriodType', 'feeAmount', 'kelas', 'monthList', 'kelasList', 'selectedKodeKelas'

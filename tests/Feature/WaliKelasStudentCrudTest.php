@@ -85,6 +85,55 @@ class WaliKelasStudentCrudTest extends TestCase
         ]));
     }
 
+    public function test_wali_kelas_can_create_student_with_auto_generated_email_from_first_name(): void
+    {
+        $waliUser = User::where('role', 'wali_kelas')->first();
+        $kelas = $waliUser->waliKelas->kelas()->first();
+
+        // 1. Siswa pertama: Farhan Maulana tanpa input email
+        $firstStudentData = [
+            'name'  => 'Farhan Maulana',
+            'nis'   => '77889901',
+            'email' => null,
+            'phone' => '081211112222',
+        ];
+
+        $response1 = $this->actingAs($waliUser)->post(route('wali-kelas.students.store'), $firstStudentData);
+        $response1->assertRedirect(route('wali-kelas.students.index'));
+
+        $user1 = User::where('email', 'farhan@itsmycash.my.id')->first();
+        $this->assertNotNull($user1);
+        $this->assertEquals('Farhan Maulana', $user1->name);
+
+        // 2. Siswa kedua dengan nama depan sama: Farhan Hidayat tanpa input email
+        $secondStudentData = [
+            'name'  => 'Farhan Hidayat',
+            'nis'   => '77889902',
+            'email' => null,
+            'phone' => '081233334444',
+        ];
+
+        $response2 = $this->actingAs($waliUser)->post(route('wali-kelas.students.store'), $secondStudentData);
+        $response2->assertRedirect(route('wali-kelas.students.index'));
+
+        // Harus auto increment menjadi farhan1@itsmycash.my.id agar email tetap unik tanpa bentrok
+        $user2 = User::where('email', 'farhan1@itsmycash.my.id')->first();
+        $this->assertNotNull($user2);
+        $this->assertEquals('Farhan Hidayat', $user2->name);
+
+        // Verifikasi login siswa pertama
+        $this->assertTrue(\Illuminate\Support\Facades\Auth::attempt([
+            'email'    => 'farhan@itsmycash.my.id',
+            'password' => '77889901',
+        ]));
+
+        // Verifikasi login siswa kedua
+        $this->assertTrue(\Illuminate\Support\Facades\Auth::attempt([
+            'email'    => 'farhan1@itsmycash.my.id',
+            'password' => '77889902',
+        ]));
+    }
+
     public function test_wali_kelas_can_edit_and_update_student(): void
     {
         $waliUser = User::where('role', 'wali_kelas')->first();

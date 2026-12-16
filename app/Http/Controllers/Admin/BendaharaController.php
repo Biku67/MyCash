@@ -12,6 +12,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 
 class BendaharaController extends Controller
@@ -28,6 +29,13 @@ class BendaharaController extends Controller
                     $initial = strtoupper(substr($b->nama, 0, 1));
                     $email = $b->user ? e($b->user->email) : '-';
                     $nama = e($b->nama);
+                    $statusBadge = '';
+                    if (!$b->is_active) {
+                        $statusBadge = '<span class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-600 rounded-full border border-rose-200 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Nonaktif</span>';
+                    } elseif ($b->id_siswa) {
+                        $statusBadge = '<span class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200 mt-0.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Dari Siswa</span>';
+                    }
+
                     return '
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-full bg-navy/10 text-navy flex items-center justify-center font-bold text-xs flex-shrink-0">
@@ -36,6 +44,7 @@ class BendaharaController extends Controller
                         <div class="min-w-0">
                             <p class="font-semibold text-gray-800 text-xs sm:text-sm leading-tight truncate">' . $nama . '</p>
                             <p class="text-[11px] text-gray-400 truncate mt-0.5">' . $email . '</p>
+                            ' . $statusBadge . '
                         </div>
                     </div>';
                 })
@@ -67,15 +76,17 @@ class BendaharaController extends Controller
                     $nama = htmlspecialchars($b->nama, ENT_QUOTES, 'UTF-8');
 
                     return '
-                    <div class="flex items-center justify-end gap-1">
-                        <a href="' . $editUrl . '" class="p-1.5 text-gray-400 hover:text-navy hover:bg-navy/5 rounded-lg transition-colors" title="Edit Bendahara">
-                            <span class="material-symbols-outlined text-lg">edit</span>
+                    <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <a href="' . $editUrl . '" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-all shadow-xs" title="Edit Bendahara">
+                            <span class="material-symbols-outlined text-sm text-slate-500">edit</span>
+                            <span>Edit</span>
                         </a>
-                        <form method="POST" action="' . $deleteUrl . '" onsubmit="return confirmDeleteBendahara(event, \'' . $nama . '\')">
+                        <form method="POST" action="' . $deleteUrl . '" onsubmit="return confirmDeleteBendahara(event, \'' . $nama . '\')" class="m-0 inline-flex">
                             ' . csrf_field() . '
                             ' . method_field('DELETE') . '
-                            <button type="submit" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Bendahara">
-                                <span class="material-symbols-outlined text-lg">delete</span>
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg transition-all shadow-xs" title="Hapus Bendahara">
+                                <span class="material-symbols-outlined text-sm text-rose-500">delete</span>
+                                <span>Hapus</span>
                             </button>
                         </form>
                     </div>';
@@ -99,14 +110,22 @@ class BendaharaController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'       => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('bendahara', 'nama')->where(fn ($q) => $q->where('kode_kelas', $request->kode_kelas)),
+            ],
             'email'      => 'required|email|max:255|unique:users,email',
             'password'   => 'required|string|min:8|confirmed',
             'kode_kelas' => 'required|string|exists:kelas,kode_kelas',
-            'nis'        => 'nullable|string|max:30',
-            'no_hp'      => 'nullable|string|max:20',
+            'nis'        => 'nullable|string|max:30|unique:bendahara,nis',
+            'no_hp'      => 'nullable|string|max:20|unique:bendahara,no_hp',
         ], [
+            'name.unique' => 'Bendahara dengan nama ini sudah terdaftar pada kelas tersebut.',
             'email.unique' => 'Email ini sudah terdaftar untuk pengguna lain.',
+            'nis.unique' => 'NIS/NIP ini sudah terdaftar untuk bendahara lain.',
+            'no_hp.unique' => 'Nomor HP ini sudah terdaftar untuk bendahara lain.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'password.min' => 'Password minimal 8 karakter.',
             'kode_kelas.exists' => 'Kelas yang dipilih tidak valid.',
@@ -148,14 +167,24 @@ class BendaharaController extends Controller
         $user = $bendahara->user;
 
         $validated = $request->validate([
-            'name'       => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('bendahara', 'nama')
+                    ->where(fn ($q) => $q->where('kode_kelas', $request->kode_kelas))
+                    ->ignore($bendahara->id),
+            ],
             'email'      => 'required|email|max:255|unique:users,email,' . $user->id,
             'kode_kelas' => 'required|string|exists:kelas,kode_kelas',
-            'nis'        => 'nullable|string|max:30',
-            'no_hp'      => 'nullable|string|max:20',
+            'nis'        => 'nullable|string|max:30|unique:bendahara,nis,' . $bendahara->id,
+            'no_hp'      => 'nullable|string|max:20|unique:bendahara,no_hp,' . $bendahara->id,
             'password'   => 'nullable|string|min:8|confirmed',
         ], [
+            'name.unique' => 'Bendahara dengan nama ini sudah terdaftar pada kelas tersebut.',
             'email.unique' => 'Email ini sudah terdaftar untuk pengguna lain.',
+            'nis.unique' => 'NIS/NIP ini sudah terdaftar untuk bendahara lain.',
+            'no_hp.unique' => 'Nomor HP ini sudah terdaftar untuk bendahara lain.',
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
             'password.min' => 'Password baru minimal 8 karakter.',
             'kode_kelas.exists' => 'Kelas yang dipilih tidak valid.',

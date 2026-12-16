@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\TransaksiKas;
+use App\Models\JenisTransaksi;
 use App\Models\Kelas;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -46,24 +47,30 @@ class BendaharaReportExport implements FromCollection, WithHeadings, WithStyles,
         }
 
         if ($this->type !== 'all') {
-            $baseQuery->where('jenis_transaksi', $this->type);
+            if ($this->type === JenisTransaksi::PEMASUKAN) {
+                $baseQuery->pemasukan();
+            } elseif ($this->type === JenisTransaksi::PENGELUARAN) {
+                $baseQuery->pengeluaran();
+            } else {
+                $baseQuery->where('jenis_transaksi', $this->type);
+            }
         }
 
         // Calculate Saldo Awal before startDate
         $incomeBefore = (clone $baseQuery)
             ->whereDate('tanggal_transaksi', '<', $this->startDate)
-            ->where('jenis_transaksi', 'pemasukan')
+            ->pemasukan()
             ->sum('total_nominal');
 
         $expenseBefore = (clone $baseQuery)
             ->whereDate('tanggal_transaksi', '<', $this->startDate)
-            ->where('jenis_transaksi', 'pengeluaran')
+            ->pengeluaran()
             ->sum('total_nominal');
 
         $running = (float)($incomeBefore - $expenseBefore);
 
         $query = (clone $baseQuery)
-            ->with(['kategori', 'bendahara', 'detailTransaksi.siswa'])
+            ->with(['kategori', 'jenisTransaksi', 'bendahara', 'detailTransaksi.siswa'])
             ->whereBetween('tanggal_transaksi', [$this->startDate, $this->endDate]);
 
         $transactions = $query->orderBy('tanggal_transaksi', 'asc')->orderBy('id', 'asc')->get();

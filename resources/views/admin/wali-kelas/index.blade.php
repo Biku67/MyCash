@@ -46,12 +46,12 @@
             <table id="waliKelasTable" class="w-full table-clean table-responsive-cards text-left border-collapse text-xs sm:text-sm">
                 <thead>
                     <tr>
-                        <th class="w-10 text-center">No</th>
-                        <th class="min-w-[180px]">Nama Guru & Email</th>
-                        <th class="min-w-[130px]">NIP</th>
-                        <th class="min-w-[120px]">Kontak</th>
-                        <th class="min-w-[160px]">Kelas</th>
-                        <th class="text-right w-24">Aksi</th>
+                        <th class="w-12 text-center">No</th>
+                        <th>Nama Guru & Email</th>
+                        <th class="w-36">NIP</th>
+                        <th class="w-36">Kontak</th>
+                        <th class="w-40">Kelas</th>
+                        <th class="text-right whitespace-nowrap w-px">Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -74,7 +74,7 @@ $(document).ready(function() {
             { data: 'nip_badge', name: 'nip' },
             { data: 'phone_info', name: 'no_hp' },
             { data: 'kelas_diampu', name: 'kelas_diampu', orderable: false, searchable: false },
-            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right whitespace-nowrap' }
         ],
         createdRow: function(row, data, dataIndex) {
             const labels = ['No', 'Nama Guru & Email', 'NIP', 'Kontak', 'Kelas Diampu', 'Aksi'];

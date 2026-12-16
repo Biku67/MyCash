@@ -459,6 +459,10 @@
                 <span class="material-symbols-outlined text-xl {{ request()->routeIs('bendahara.announcements.*') ? 'fill-icon' : '' }}">campaign</span>
                 Pengumuman
             </a>
+            <a href="{{ route('bendahara.categories.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('bendahara.categories.*') ? 'active' : '' }}">
+                <span class="material-symbols-outlined text-xl {{ request()->routeIs('bendahara.categories.*') ? 'fill-icon' : '' }}">category</span>
+                Kategori Kas
+            </a>
             <a href="{{ route('profile.edit') }}" class="sidebar-link flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('profile.*') ? 'active' : '' }}">
                 <span class="material-symbols-outlined text-xl {{ request()->routeIs('profile.*') ? 'fill-icon' : '' }}">person</span>
                 Profil
@@ -503,10 +507,10 @@
             <div class="flex items-center gap-2.5 sm:gap-3">
                 <span class="text-xs text-gray-400 hidden lg:block">{{ now()->format('d M Y') }}</span>
                 <span class="text-xs font-semibold px-2.5 py-1 bg-navy/10 text-navy rounded-full truncate max-w-[150px] sm:max-w-none">{{ Auth::user()->name }}</span>
-                <button type="button" onclick="window.dispatchEvent(new CustomEvent('start-tour'))" class="p-1.5 text-gray-400 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center" title="Panduan Alur MyCash">
+                <button type="button" onclick="window.dispatchEvent(new CustomEvent('start-tour'))" class="p-1.5 text-gray-400 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center" title="Panduan Alur MyCash" aria-label="Panduan Alur MyCash">
                     <span class="material-symbols-outlined text-xl">help</span>
                 </button>
-                <a href="{{ route('logout.get') }}" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout">
+                <a href="{{ route('logout.get') }}" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout" aria-label="Logout">
                     <span class="material-symbols-outlined text-xl">logout</span>
                 </a>
             </div>
@@ -525,6 +529,7 @@
          x-transition:leave-start="opacity-100 backdrop-blur-sm"
          x-transition:leave-end="opacity-0 backdrop-blur-none"
          @click="fluidMenuOpen = false"
+         @keydown.escape.window="fluidMenuOpen = false"
          class="fixed inset-0 z-40 bg-black/25 lg:hidden"
          style="display:none;"></div>
 
@@ -546,14 +551,21 @@
             <span class="material-symbols-outlined text-2xl">assessment</span>
         </a>
 
-        <!-- 2. Kirim Pengumuman -->
-        <a href="{{ route('bendahara.announcements.create') }}" @click="fluidMenuOpen = false"
+        <!-- 2. Pengumuman -->
+        <a href="{{ route('bendahara.announcements.index') }}" @click="fluidMenuOpen = false"
            class="w-12 h-12 rounded-full bg-white text-gray-400 hover:text-navy border border-gray-100/80 flex items-center justify-center active:scale-85 hover:scale-105 transition-all"
-           title="Kirim Pengumuman">
+           title="Pengumuman Kas">
             <span class="material-symbols-outlined text-2xl">campaign</span>
         </a>
 
-        <!-- 3. Profil Akun -->
+        <!-- 3. Kategori Kas -->
+        <a href="{{ route('bendahara.categories.index') }}" @click="fluidMenuOpen = false"
+           class="w-12 h-12 rounded-full bg-white text-gray-400 hover:text-navy border border-gray-100/80 flex items-center justify-center active:scale-85 hover:scale-105 transition-all"
+           title="Kategori Kas">
+            <span class="material-symbols-outlined text-2xl">category</span>
+        </a>
+
+        <!-- 4. Profil Akun -->
         <a href="{{ route('profile.edit') }}" @click="fluidMenuOpen = false"
            class="w-12 h-12 rounded-full bg-white text-gray-400 hover:text-navy border border-gray-100/80 flex items-center justify-center active:scale-85 hover:scale-105 transition-all"
            title="Profil Akun">
@@ -606,6 +618,8 @@
 
         <!-- 5. FLUID MENU TRIGGER (Icon Transition: Menu <-> X) -->
         <button @click="fluidMenuOpen = !fluidMenuOpen"
+                :aria-expanded="fluidMenuOpen.toString()"
+                aria-label="Menu navigasi tambahan"
                 class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all focus:outline-none group active:scale-90"
                 :class="fluidMenuOpen ? 'text-navy font-bold' : 'text-gray-400 hover:text-gray-600'">
             

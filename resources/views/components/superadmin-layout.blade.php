@@ -20,13 +20,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         [x-cloak] { display: none !important; }
-        body { 
-            background: #FDF2DE; 
-            background-image: linear-gradient(to right, rgba(27, 79, 114, 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(27, 79, 114, 0.07) 1px, transparent 1px); 
-            background-size: 10px 10px; 
-            font-family: 'Work Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
-            color: #0F172A; 
-            -webkit-font-smoothing: antialiased; 
+        body {
+            background: #FDF2DE;
+            background-image: linear-gradient(to right, rgba(27, 79, 114, 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(27, 79, 114, 0.07) 1px, transparent 1px);
+            background-size: 10px 10px;
+            font-family: 'Work Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
         }
         .font-heading { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
         .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
@@ -36,29 +36,29 @@
         .sidebar-link:hover { color: #fff; background: rgba(255,255,255,0.1); }
         .sidebar-link.active { color: #fff; background: rgba(93,202,165,0.15); border-left: 3px solid #5DCAA5; font-weight: 600; }
         .topbar { background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid #E2E8F0; }
-        .card { 
+        .card {
             background-color: #FFFFFF;
-            border-radius: 14px; 
+            border-radius: 14px;
             border: 1px solid #E2E8F0;
             box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03);
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
-        .card:hover { 
+        .card:hover {
             border-color: #CBD5E1;
-            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05); 
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05);
         }
-        
+
         .badge-lunas { background: #ECFDF5; color: #059669; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
         .badge-menunggak { background: #FFF1F2; color: #E11D48; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
         .btn-navy { background: #1B4F72; color: #fff; font-weight: 600; border-radius: 8px; transition: all 0.2s; }
         .btn-navy:hover { background: #143D59; }
         .input-clean { background: #fff; border: 1px solid #E5E7EB; color: #1A1C1E; border-radius: 8px; transition: all 0.2s; }
         .input-clean:focus { border-color: #5DCAA5; box-shadow: 0 0 0 3px rgba(93,202,165,0.15); outline: none; }
-        
+
         .table-clean th { color: #64748B; font-weight: 700; text-transform: uppercase; font-size: 0.6875rem; letter-spacing: 0.05em; padding: 0.625rem 0.875rem; border-bottom: 1px solid #E2E8F0; text-align: left; background-color: #F8FAFC; white-space: nowrap; }
         .table-clean td { padding: 0.625rem 0.875rem; border-bottom: 1px solid #F1F5F9; color: #334155; font-size: 0.8125rem; text-align: left; vertical-align: middle; }
         .table-clean tr:hover td { background-color: #F8FAFC; }
-        
+
         /* ─── DataTables Modern Premium & Mobile-First Styling ─── */
         .dataTables_wrapper { font-family: 'Work Sans', sans-serif; padding: 1rem; }
         @media (min-width: 640px) { .dataTables_wrapper { padding: 1.25rem; } }
@@ -181,7 +181,7 @@
                 <img src="{{ asset('assets/logo-mycash.png') }}" alt="Logo MyCash" class="w-10 h-10 object-contain">
                 <span class="text-lg font-bold text-white tracking-tight" style="font-family:'Manrope',sans-serif;">MyCash</span>
             </a>
-            <button @click="sidebarOpen = false" class="lg:hidden text-white/60 hover:text-white">
+            <button @click="sidebarOpen = false" class="lg:hidden text-white/60 hover:text-white" aria-label="Tutup sidebar">
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
@@ -246,10 +246,10 @@
             <div class="flex items-center gap-2.5 sm:gap-3">
                 <span class="text-xs text-gray-400 hidden lg:block">{{ now()->format('d M Y') }}</span>
                 <span class="text-xs font-semibold px-2.5 py-1 bg-navy/10 text-navy rounded-full truncate max-w-[150px] sm:max-w-none">{{ Auth::user()->name }}</span>
-                <button type="button" onclick="window.dispatchEvent(new CustomEvent('start-tour'))" class="p-1.5 text-gray-400 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center" title="Panduan Alur MyCash">
+                <button type="button" onclick="window.dispatchEvent(new CustomEvent('start-tour'))" class="p-1.5 text-gray-400 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center" title="Panduan Alur MyCash" aria-label="Panduan Alur MyCash">
                     <span class="material-symbols-outlined text-xl">help</span>
                 </button>
-                <a href="{{ route('logout.get') }}" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout">
+                <a href="{{ route('logout.get') }}" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout" aria-label="Logout">
                     <span class="material-symbols-outlined text-xl">logout</span>
                 </a>
             </div>
@@ -268,6 +268,7 @@
          x-transition:leave-start="opacity-100 backdrop-blur-sm"
          x-transition:leave-end="opacity-0 backdrop-blur-none"
          @click="fluidMenuOpen = false"
+         @keydown.escape.window="fluidMenuOpen = false"
          class="fixed inset-0 z-40 bg-black/25 lg:hidden"
          style="display:none;"></div>
 
@@ -281,7 +282,7 @@
          x-transition:leave-end="opacity-0 scale-50 translate-y-10"
          class="fixed bottom-[72px] right-4 z-50 flex flex-col items-center gap-3 lg:hidden"
          style="display:none;">
-        
+
         <!-- 1. Profil Akun -->
         <a href="{{ route('profile.edit') }}" @click="fluidMenuOpen = false"
            class="w-12 h-12 rounded-full bg-white text-gray-400 hover:text-navy shadow-[0_8px_20px_rgba(0,0,0,0.12)] border border-gray-100/80 flex items-center justify-center active:scale-85 hover:scale-105 transition-all"
@@ -302,7 +303,7 @@
 
     <!-- ─── MOBILE BOTTOM NAVIGATION BAR ─── -->
     <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-gray-200/90 py-1.5 px-3 flex items-center justify-around lg:hidden shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
-        
+
         <!-- 1. Dashboard Tab -->
         <a href="{{ route('admin.dashboard') }}"
            class="flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl transition-all {{ request()->routeIs('admin.dashboard') ? 'text-navy font-bold' : 'text-gray-400 hover:text-gray-600' }}">
@@ -333,9 +334,11 @@
 
         <!-- 5. FLUID MENU TRIGGER (Icon Transition: Menu <-> X) -->
         <button @click="fluidMenuOpen = !fluidMenuOpen"
+                :aria-expanded="fluidMenuOpen.toString()"
+                aria-label="Menu navigasi tambahan"
                 class="flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl transition-all focus:outline-none group active:scale-90"
                 :class="fluidMenuOpen ? 'text-navy font-bold' : 'text-gray-400 hover:text-gray-600'">
-            
+
             <div class="relative w-6 h-6 flex items-center justify-center">
                 <!-- Menu Icon (Visible when closed) -->
                 <div class="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-in-out origin-center"
@@ -348,7 +351,7 @@
                     <span class="material-symbols-outlined text-2xl">close</span>
                 </div>
             </div>
-            
+
             <span class="text-[10px] tracking-tight" :class="fluidMenuOpen ? 'text-rose-500 font-semibold' : ''" x-text="fluidMenuOpen ? 'Tutup' : 'Lainnya'">Lainnya</span>
         </button>
 

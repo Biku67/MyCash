@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Bendahara;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreTransactionRequest;
+use App\Http\Requests\UpdateTransactionRequest;
+use App\Services\KasTransactionService;
 use Illuminate\Http\Request;
 use App\Models\TransaksiKas;
+use App\Models\JenisTransaksi;
 use App\Models\Kategori;
 use App\Models\Kelas;
 use App\Models\Siswa;
@@ -14,18 +18,28 @@ use App\Exports\BendaharaTransactionExport;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use App\Exceptions\SaldoKasTidakCukupException;
+use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 use Carbon\Carbon;
 use App\Services\KasNotificationService;
 
 class TransactionController extends Controller
 {
+    protected KasTransactionService $transactionService;
+
+    public function __construct(KasTransactionService $transactionService)
+    {
+        $this->transactionService = $transactionService;
+    }
+
     public function index(Request $request)
     {
         $bendahara = auth()->user()->bendahara;
 
         if ($request->ajax()) {
-            $transactions = TransaksiKas::with(['kategori', 'bendahara', 'detailTransaksi.siswa'])
+            $transactions = TransaksiKas::with(['kategori', 'jenisTransaksi', 'bendahara', 'detailTransaksi.siswa'])
                 ->where('kode_kelas', $bendahara->kode_kelas);
 
             return DataTables::of($transactions)
@@ -77,12 +91,14 @@ class TransactionController extends Controller
                     $amount = number_format($tx->total_nominal, 0, ',', '.');
 
                     return '
-                    <div class="flex items-center justify-center gap-2">
-                        <a href="' . $editUrl . '" class="p-1.5 text-gray-500 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors" title="Edit Transaksi">
-                            <span class="material-symbols-outlined text-lg">edit</span>
+                    <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <a href="' . $editUrl . '" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-all shadow-xs" title="Edit Transaksi">
+                            <span class="material-symbols-outlined text-sm text-slate-500">edit</span>
+                            <span>Edit</span>
                         </a>
-                        <button type="button" onclick="confirmDeleteTransaction(\'' . $deleteUrl . '\', \'' . $desc . '\', \'' . $amount . '\')" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Transaksi">
-                            <span class="material-symbols-outlined text-lg">delete</span>
+                        <button type="button" onclick="confirmDeleteTransaction(\'' . $deleteUrl . '\', \'' . $desc . '\', \'' . $amount . '\')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg transition-all shadow-xs" title="Hapus Transaksi">
+                            <span class="material-symbols-outlined text-sm text-rose-500">delete</span>
+                            <span>Hapus</span>
                         </button>
                     </div>';
                 })
@@ -118,7 +134,7 @@ class TransactionController extends Controller
         $kelas = $bendahara->kelas;
 
         $transactions = TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)
-            ->with(['kategori', 'bendahara'])
+            ->with(['kategori', 'jenisTransaksi', 'bendahara'])
             ->orderBy('tanggal_transaksi', 'desc')
             ->get();
 
@@ -130,7 +146,7 @@ class TransactionController extends Controller
             $rows[] = [
                 $no++,
                 Carbon::parse($tx->tanggal_transaksi)->format('d/m/Y'),
-                ucfirst($tx->jenis_transaksi),
+                $tx->jenisTransaksi->nama ?? ucfirst($tx->jenis_transaksi),
                 $tx->kategori->nama_kategori ?? '-',
                 $tx->keterangan,
                 ($tx->jenis_transaksi === 'pemasukan' ? '+' : '-') . ' Rp ' . number_format($tx->total_nominal, 0, ',', '.'),
@@ -153,16 +169,16 @@ class TransactionController extends Controller
         $bendahara = auth()->user()->bendahara;
         $students = Siswa::where('kode_kelas', $bendahara->kode_kelas)->orderBy('nama', 'asc')->get();
         
-        $totalIn = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-        $totalOut = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+        $totalIn = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->pemasukan()->sum('total_nominal');
+        $totalOut = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->pengeluaran()->sum('total_nominal');
         $currentSaldo = max(0, $totalIn - $totalOut);
 
-        $incomeCategories = Kategori::where('tipe', 'pemasukan')->pluck('nama_kategori')->values();
+        $incomeCategories = Kategori::forClass($bendahara->kode_kelas)->pemasukan()->pluck('nama_kategori')->values();
         if ($incomeCategories->isEmpty()) {
             $incomeCategories = collect(['Uang Kas', 'Sumbangan / Donasi', 'Lainnya (Pemasukan)']);
         }
         
-        $expenseCategories = Kategori::where('tipe', 'pengeluaran')->pluck('nama_kategori')->values();
+        $expenseCategories = Kategori::forClass($bendahara->kode_kelas)->pengeluaran()->pluck('nama_kategori')->values();
         if ($expenseCategories->isEmpty()) {
             $expenseCategories = collect(['Pembelian ATK', 'Kegiatan Kelas', 'Operasional Kelas', 'Lainnya (Pengeluaran)']);
         }
@@ -170,101 +186,45 @@ class TransactionController extends Controller
         return view('bendahara.transactions.create', compact('students', 'incomeCategories', 'expenseCategories', 'currentSaldo'));
     }
 
-    public function store(Request $request)
+    public function store(StoreTransactionRequest $request)
     {
-        $validated = $request->validate([
-            'type' => 'required|in:income,expense',
-            'amount' => 'required|numeric|min:0',
-            'description' => 'required|string',
-            'transaction_date' => 'required|date|before_or_equal:today',
-            'category' => 'required|string',
-            'student_id' => 'required_if:category,Uang Kas|nullable|exists:siswa,id',
-        ], [
-            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi hari ini.',
-        ]);
-
         $bendahara = auth()->user()->bendahara;
+        $validated = $request->validated();
 
-        // Validasi: Pengeluaran tidak boleh melebihi sisa saldo kas (saldo tidak boleh minus)
-        if ($validated['type'] === 'expense') {
-            $totalIn = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-            $totalOut = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
-            $currentSaldo = $totalIn - $totalOut;
+        try {
+            $this->transactionService->recordTransaction($bendahara, $validated, auth()->id());
 
-            if ((float)$validated['amount'] > $currentSaldo) {
-                return back()->withInput()->withErrors([
-                    'amount' => 'Nominal pengeluaran (Rp ' . number_format($validated['amount'], 0, ',', '.') . ') melebihi sisa saldo kas kelas saat ini (Rp ' . number_format(max(0, $currentSaldo), 0, ',', '.') . '). Saldo kas tidak boleh minus.',
-                ]);
-            }
-        }
-
-        DB::transaction(function () use ($validated, $request, $bendahara) {
-            $bendahara = auth()->user()->bendahara;
-            $kelas = $bendahara->kelas;
-            $studentId = $validated['student_id'] ?? null;
-            $description = $validated['description'];
-            $jenisTransaksi = $validated['type'] === 'income' ? 'pemasukan' : 'pengeluaran';
-            $kategori = Kategori::where('nama_kategori', $validated['category'])->first();
-            if (!$kategori) {
-                $kategori = Kategori::create([
-                    'nama_kategori' => $validated['category'],
-                    'tipe' => $jenisTransaksi,
-                ]);
-            }
-
-            // Create TransaksiKas
-            $transaction = TransaksiKas::create([
-                'kode_kelas' => $bendahara->kode_kelas,
-                'id_bendahara' => $bendahara->id,
-                'id_kategori' => $kategori->id,
-                'jenis_transaksi' => $jenisTransaksi,
-                'total_nominal' => $validated['amount'],
-                'tanggal_transaksi' => $validated['transaction_date'],
-                'keterangan' => $description,
+            return redirect()->route('bendahara.transactions.index')->with('success', 'Transaksi kas berhasil dicatat.');
+        } catch (SaldoKasTidakCukupException $e) {
+            return back()->withInput()->withErrors([
+                'amount' => $e->getMessage(),
             ]);
-
-            // Auto-checklist / allocation logic if Category is Uang Kas
-            if ($validated['type'] === 'income' && $validated['category'] === 'Uang Kas' && $studentId) {
-                $this->allocateKasPayment($transaction, $studentId, $validated['amount'], $kelas);
-            }
-
-            // Create Log for creation
-            $studentForLog = $studentId ? Siswa::find($studentId) : null;
-            LogTransaksiKas::create([
-                'id_transaksi_kas' => $transaction->id,
-                'kode_kelas' => $bendahara->kode_kelas,
+        } catch (\Throwable $e) {
+            Log::error('Pencatatan transaksi kas gagal: ' . $e->getMessage(), [
+                'exception' => $e,
                 'user_id' => auth()->id(),
-                'aksi' => 'create',
-                'alasan' => 'Pencatatan transaksi baru',
-                'data_sesudahnya' => [
-                    'keterangan' => $transaction->keterangan,
-                    'jenis_transaksi' => $transaction->jenis_transaksi,
-                    'total_nominal' => (float)$transaction->total_nominal,
-                    'tanggal_transaksi' => Carbon::parse($transaction->tanggal_transaksi)->format('Y-m-d'),
-                    'kategori' => $kategori->nama_kategori,
-                    'student_name' => $studentForLog?->nama,
-                ],
+                'data' => $validated,
             ]);
-        });
 
-        return redirect()->route('bendahara.transactions.index')->with('success', 'Transaksi kas berhasil dicatat.');
+            return back()->withInput()->with('error', 'Gagal mencatat transaksi kas: ' . $e->getMessage());
+        }
     }
 
     public function edit($id)
     {
         $bendahara = auth()->user()->bendahara;
-        $transaction = TransaksiKas::with(['kategori', 'detailTransaksi.siswa'])
+        $transaction = TransaksiKas::with(['kategori', 'jenisTransaksi', 'detailTransaksi.siswa'])
             ->where('kode_kelas', $bendahara->kode_kelas)
             ->findOrFail($id);
 
         $students = Siswa::where('kode_kelas', $bendahara->kode_kelas)->orderBy('nama', 'asc')->get();
 
-        $incomeCategories = Kategori::where('tipe', 'pemasukan')->pluck('nama_kategori')->values();
+        $incomeCategories = Kategori::forClass($bendahara->kode_kelas)->pemasukan()->pluck('nama_kategori')->values();
         if ($incomeCategories->isEmpty()) {
             $incomeCategories = collect(['Uang Kas', 'Sumbangan / Donasi', 'Lainnya (Pemasukan)']);
         }
         
-        $expenseCategories = Kategori::where('tipe', 'pengeluaran')->pluck('nama_kategori')->values();
+        $expenseCategories = Kategori::forClass($bendahara->kode_kelas)->pengeluaran()->pluck('nama_kategori')->values();
         if ($expenseCategories->isEmpty()) {
             $expenseCategories = collect(['Pembelian ATK', 'Kegiatan Kelas', 'Operasional Kelas', 'Lainnya (Pengeluaran)']);
         }
@@ -272,121 +232,45 @@ class TransactionController extends Controller
         // Get student id if this was a student fee payment
         $currentStudentId = $transaction->detailTransaksi->first()?->id_siswa;
 
-        $totalIn = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-        $totalOut = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+        $totalIn = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->pemasukan()->sum('total_nominal');
+        $totalOut = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->pengeluaran()->sum('total_nominal');
         $currentSaldo = max(0, $totalIn - $totalOut);
 
         return view('bendahara.transactions.edit', compact('transaction', 'students', 'currentStudentId', 'incomeCategories', 'expenseCategories', 'currentSaldo'));
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateTransactionRequest $request, $id)
     {
         $bendahara = auth()->user()->bendahara;
-        $transaction = TransaksiKas::with(['kategori', 'detailTransaksi'])
+        $transaction = TransaksiKas::with(['kategori', 'jenisTransaksi', 'detailTransaksi'])
             ->where('kode_kelas', $bendahara->kode_kelas)
             ->findOrFail($id);
 
-        $validated = $request->validate([
-            'type' => 'required|in:income,expense',
-            'amount' => 'required|numeric|min:0',
-            'description' => 'required|string',
-            'transaction_date' => 'required|date|before_or_equal:today',
-            'category' => 'required|string',
-            'student_id' => 'required_if:category,Uang Kas|nullable|exists:siswa,id',
-            'reason' => 'required|string|max:255',
-        ], [
-            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi hari ini.',
-            'reason.required' => 'Alasan perubahan transaksi wajib diisi untuk riwayat audit log.',
-        ]);
+        $validated = $request->validated();
 
-        // Validasi: Perubahan transaksi tidak boleh menyebabkan saldo kas kelas menjadi negatif
-        $otherIn = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)
-            ->where('id', '!=', $transaction->id)
-            ->where('jenis_transaksi', 'pemasukan')
-            ->sum('total_nominal');
-        $otherOut = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)
-            ->where('id', '!=', $transaction->id)
-            ->where('jenis_transaksi', 'pengeluaran')
-            ->sum('total_nominal');
+        try {
+            $this->transactionService->updateTransaction($transaction, $bendahara, $validated, auth()->id());
 
-        $projectedIn = $otherIn + ($validated['type'] === 'income' ? (float)$validated['amount'] : 0);
-        $projectedOut = $otherOut + ($validated['type'] === 'expense' ? (float)$validated['amount'] : 0);
-        $projectedSaldo = $projectedIn - $projectedOut;
-
-        if ($projectedSaldo < 0) {
+            return redirect()->route('bendahara.transactions.index')->with('success', 'Transaksi kas berhasil diperbarui.');
+        } catch (SaldoKasTidakCukupException $e) {
             return back()->withInput()->withErrors([
-                'amount' => 'Perubahan transaksi ini akan menyebabkan saldo kas kelas menjadi minus (defisit Rp ' . number_format(abs($projectedSaldo), 0, ',', '.') . '). Saldo kas tidak boleh minus.',
+                'amount' => $e->getMessage(),
             ]);
+        } catch (\Throwable $e) {
+            Log::error('Pembaruan transaksi kas gagal: ' . $e->getMessage(), [
+                'exception' => $e,
+                'transaction_id' => $id,
+                'data' => $validated,
+            ]);
+
+            return back()->withInput()->with('error', 'Gagal memperbarui transaksi: ' . $e->getMessage());
         }
-
-        DB::transaction(function () use ($validated, $transaction, $bendahara) {
-            $kelas = $bendahara->kelas;
-            $jenisTransaksi = $validated['type'] === 'income' ? 'pemasukan' : 'pengeluaran';
-
-            $kategori = Kategori::where('nama_kategori', $validated['category'])->first();
-            if (!$kategori) {
-                $kategori = Kategori::create([
-                    'nama_kategori' => $validated['category'],
-                    'tipe' => $jenisTransaksi,
-                ]);
-            }
-
-            // Snapshot previous data for audit log
-            $previousData = [
-                'keterangan' => $transaction->keterangan,
-                'jenis_transaksi' => $transaction->jenis_transaksi,
-                'total_nominal' => (float)$transaction->total_nominal,
-                'tanggal_transaksi' => Carbon::parse($transaction->tanggal_transaksi)->format('Y-m-d'),
-                'kategori' => $transaction->kategori->nama_kategori,
-                'student_id' => $transaction->detailTransaksi->first()?->id_siswa,
-            ];
-
-            // Delete old details if previously had them
-            DetailTransaksiKas::where('id_transaksi_kas', $transaction->id)->delete();
-
-            // Update main transaction
-            $transaction->update([
-                'id_kategori' => $kategori->id,
-                'jenis_transaksi' => $validated['type'] === 'income' ? 'pemasukan' : 'pengeluaran',
-                'total_nominal' => $validated['amount'],
-                'tanggal_transaksi' => $validated['transaction_date'],
-                'keterangan' => $validated['description'],
-            ]);
-
-            // Reallocate kas payment if applicable
-            $studentId = $validated['student_id'] ?? null;
-            if ($validated['type'] === 'income' && $validated['category'] === 'Uang Kas' && $studentId) {
-                $this->allocateKasPayment($transaction, $studentId, $validated['amount'], $kelas, false);
-            }
-
-            $newData = [
-                'keterangan' => $transaction->keterangan,
-                'jenis_transaksi' => $transaction->jenis_transaksi,
-                'total_nominal' => (float)$transaction->total_nominal,
-                'tanggal_transaksi' => Carbon::parse($transaction->tanggal_transaksi)->format('Y-m-d'),
-                'kategori' => $kategori->nama_kategori,
-                'student_id' => $studentId,
-            ];
-
-            // Record Log
-            LogTransaksiKas::create([
-                'id_transaksi_kas' => $transaction->id,
-                'kode_kelas' => $bendahara->kode_kelas,
-                'user_id' => auth()->id(),
-                'aksi' => 'edit',
-                'alasan' => $validated['reason'],
-                'data_sebelumnya' => $previousData,
-                'data_sesudahnya' => $newData,
-            ]);
-        });
-
-        return redirect()->route('bendahara.transactions.index')->with('success', 'Transaksi kas berhasil diperbarui.');
     }
 
     public function destroy(Request $request, $id)
     {
         $bendahara = auth()->user()->bendahara;
-        $transaction = TransaksiKas::with(['kategori', 'detailTransaksi.siswa'])
+        $transaction = TransaksiKas::with(['kategori', 'jenisTransaksi', 'detailTransaksi.siswa'])
             ->where('kode_kelas', $bendahara->kode_kelas)
             ->findOrFail($id);
 
@@ -396,56 +280,32 @@ class TransactionController extends Controller
             'reason.required' => 'Alasan penghapusan transaksi wajib diisi untuk riwayat audit log.',
         ]);
 
-        // Validasi: Penghapusan pemasukan tidak boleh membuat sisa saldo kas kelas menjadi negatif
-        if ($transaction->jenis_transaksi === 'pemasukan') {
-            $totalIn = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-            $totalOut = (float)TransaksiKas::where('kode_kelas', $bendahara->kode_kelas)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
-            $projectedSaldo = ($totalIn - (float)$transaction->total_nominal) - $totalOut;
+        try {
+            $this->transactionService->deleteTransaction($transaction, $bendahara, $validated['reason'], auth()->id());
 
-            if ($projectedSaldo < 0) {
-                $msg = 'Transaksi pemasukan ini tidak dapat dihapus karena saldo saat ini sudah terpakai untuk pengeluaran. Penghapusan akan menyebabkan saldo kas menjadi minus (defisit Rp ' . number_format(abs($projectedSaldo), 0, ',', '.') . ').';
-                if ($request->ajax()) {
-                    return response()->json(['success' => false, 'message' => $msg], 422);
-                }
-                return back()->with('error', $msg);
+            if ($request->ajax()) {
+                return response()->json(['success' => true, 'message' => 'Transaksi berhasil dihapus.']);
             }
-        }
 
-        $reason = $validated['reason'];
-
-        DB::transaction(function () use ($transaction, $bendahara, $reason) {
-            // Snapshot previous data for audit log
-            $previousData = [
-                'id' => $transaction->id,
-                'keterangan' => $transaction->keterangan,
-                'jenis_transaksi' => $transaction->jenis_transaksi,
-                'total_nominal' => (float)$transaction->total_nominal,
-                'tanggal_transaksi' => Carbon::parse($transaction->tanggal_transaksi)->format('Y-m-d'),
-                'kategori' => $transaction->kategori->nama_kategori ?? 'Lainnya',
-                'student_name' => $transaction->detailTransaksi->first()?->siswa?->nama,
-            ];
-
-            // Record Log
-            LogTransaksiKas::create([
-                'id_transaksi_kas' => $transaction->id,
-                'kode_kelas' => $bendahara->kode_kelas,
+            return redirect()->route('bendahara.transactions.index')->with('success', 'Transaksi berhasil dihapus.');
+        } catch (SaldoKasTidakCukupException $e) {
+            if ($request->ajax()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
+            return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::error('Penghapusan transaksi kas gagal: ' . $e->getMessage(), [
+                'exception' => $e,
+                'transaction_id' => $id,
                 'user_id' => auth()->id(),
-                'aksi' => 'delete',
-                'alasan' => $reason,
-                'data_sebelumnya' => $previousData,
-                'data_sesudahnya' => null,
             ]);
 
-            // DetailTransaksiKas will be deleted via FK cascade or explicitly
-            DetailTransaksiKas::where('id_transaksi_kas', $transaction->id)->delete();
-            $transaction->delete();
-        });
+            if ($request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Gagal menghapus transaksi: ' . $e->getMessage()], 500);
+            }
 
-        if ($request->ajax()) {
-            return response()->json(['success' => true, 'message' => 'Transaksi berhasil dihapus.']);
+            return back()->with('error', 'Terjadi kesalahan saat menghapus transaksi: ' . $e->getMessage());
         }
-
-        return redirect()->route('bendahara.transactions.index')->with('success', 'Transaksi berhasil dihapus.');
     }
 
     public function logs(Request $request)
@@ -595,105 +455,8 @@ class TransactionController extends Controller
     /**
      * Helper for allocating fee amounts across unpaid/partially-paid periods.
      */
-    private function allocateKasPayment($transaction, $studentId, $amount, $kelas, bool $sendNotification = true)
+    public function allocateKasPayment($transaction, $studentId, $amount, $kelas, bool $sendNotification = true)
     {
-        $student = Siswa::where('id', $studentId)
-            ->where('kode_kelas', $kelas->kode_kelas)
-            ->firstOrFail();
-
-        $nominalStandar = (float)($kelas->nominal_standar ?? 20000);
-        $periods = $kelas ? $kelas->getPeriods() : [];
-
-        $remainingToAllocate = (float)$amount;
-        $completedPeriods = [];
-        $partiallyPaidPeriods = [];
-
-        foreach ($periods as $period) {
-            if ($remainingToAllocate <= 0) {
-                break;
-            }
-
-            // Check current sum already paid for this period (excluding this transaction)
-            $alreadyPaid = (float)DetailTransaksiKas::where('id_siswa', $student->id)
-                ->where('periode', $period)
-                ->when($kelas->last_reset_at, function ($q) use ($kelas) {
-                    $q->where('created_at', '>', $kelas->last_reset_at);
-                })
-                ->where('id_transaksi_kas', '!=', $transaction->id)
-                ->sum('nominal');
-
-            $needed = max(0.0, $nominalStandar - $alreadyPaid);
-
-            if ($needed <= 0) {
-                // Period is already fully paid
-                continue;
-            }
-
-            // Allocate up to what is needed
-            $allocation = min($remainingToAllocate, $needed);
-
-            DetailTransaksiKas::create([
-                'id_transaksi_kas' => $transaction->id,
-                'id_siswa'         => $student->id,
-                'periode'          => $period,
-                'nominal'          => $allocation,
-            ]);
-
-            $remainingToAllocate -= $allocation;
-
-            if (($alreadyPaid + $allocation) >= $nominalStandar) {
-                $completedPeriods[] = $period;
-            } else {
-                $partiallyPaidPeriods[$period] = ($alreadyPaid + $allocation);
-            }
-        }
-
-        // If there's still an amount remaining after all standard periods
-        if ($remainingToAllocate > 0) {
-            $lastPeriod = end($periods);
-            DetailTransaksiKas::create([
-                'id_transaksi_kas' => $transaction->id,
-                'id_siswa'         => $student->id,
-                'periode'          => $lastPeriod ?: null,
-                'nominal'          => $remainingToAllocate,
-            ]);
-        }
-
-        // Append period information to transaction description
-        $infoParts = [];
-        if (!empty($completedPeriods)) {
-            $infoParts[] = implode(', ', $completedPeriods);
-        }
-        if (!empty($partiallyPaidPeriods)) {
-            $parts = [];
-            foreach ($partiallyPaidPeriods as $p => $pAmount) {
-                $parts[] = "{$p}: Rp " . number_format($pAmount, 0, ',', '.') . " (cicil)";
-            }
-            $infoParts[] = implode(', ', $parts);
-        }
-
-        if (!empty($infoParts)) {
-            $appendInfo = "(" . implode(', ', $infoParts) . ")";
-            if (!str_contains($transaction->keterangan, $appendInfo)) {
-                $transaction->update([
-                    'keterangan' => rtrim($transaction->keterangan) . " " . $appendInfo,
-                ]);
-            }
-        }
-
-        // Notify student about cash payment
-        if ($sendNotification) {
-            $bendahara = auth()->user()->bendahara ?? $transaction->bendahara;
-            if ($bendahara) {
-                KasNotificationService::notifyStudentPayment(
-                    $transaction,
-                    $student,
-                    $completedPeriods,
-                    $partiallyPaidPeriods,
-                    (float)$amount,
-                    $bendahara
-                );
-            }
-        }
+        return $this->transactionService->allocateKasPayment($transaction, (int) $studentId, (float) $amount, $kelas, $sendNotification);
     }
 }

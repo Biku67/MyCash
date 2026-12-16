@@ -191,9 +191,9 @@
                                     </span>
                                 @endif
                             </div>
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1.5">
                                 <a href="{{ route('bendahara.announcements.show', $item->id) }}" 
-                                   class="py-1.5 px-3 text-xs font-semibold text-navy bg-navy/5 hover:bg-navy/10 rounded-lg inline-flex items-center gap-1 transition-colors"
+                                   class="py-1.5 px-3 text-xs font-semibold text-navy bg-navy/5 hover:bg-navy/10 border border-navy/10 rounded-lg inline-flex items-center gap-1 transition-colors shadow-xs"
                                    title="Rincian Bukti Notifikasi">
                                     <span class="material-symbols-outlined text-sm">visibility</span>
                                     <span>Detail</span>
@@ -203,9 +203,10 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" 
-                                            class="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                            class="py-1.5 px-3 text-xs font-semibold text-rose-600 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg inline-flex items-center gap-1 transition-colors shadow-xs"
                                             title="Hapus Notifikasi">
-                                        <span class="material-symbols-outlined text-base">delete</span>
+                                        <span class="material-symbols-outlined text-sm text-rose-500">delete</span>
+                                        <span>Hapus</span>
                                     </button>
                                 </form>
                             </div>
@@ -247,26 +248,26 @@
                         <!-- Actions -->
                         <div class="flex items-center gap-1.5 self-end sm:self-start flex-shrink-0">
                             <a href="{{ route('bendahara.announcements.show', $item->id) }}" 
-                               class="py-1.5 px-3 text-xs font-semibold text-navy bg-navy/5 hover:bg-navy/10 rounded-lg inline-flex items-center gap-1 transition-colors"
+                               class="py-1.5 px-3 text-xs font-semibold text-navy bg-navy/5 hover:bg-navy/10 border border-navy/10 rounded-lg inline-flex items-center gap-1 transition-colors shadow-xs"
                                title="Lihat Rincian & Status Pembaca">
                                 <span class="material-symbols-outlined text-sm">visibility</span>
-                                <span class="hidden sm:inline">Detail</span>
+                                <span>Detail</span>
                             </a>
                             <a href="{{ route('bendahara.announcements.edit', $item->id) }}" 
-                               class="py-1.5 px-3 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg inline-flex items-center gap-1 transition-colors"
+                               class="py-1.5 px-3 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg inline-flex items-center gap-1 transition-colors shadow-xs"
                                title="Edit Pengumuman">
-                                <span class="material-symbols-outlined text-sm">edit</span>
-                                <span class="hidden sm:inline">Edit</span>
+                                <span class="material-symbols-outlined text-sm text-slate-500">edit</span>
+                                <span>Edit</span>
                             </a>
                             <form method="POST" action="{{ route('bendahara.announcements.destroy', $item->id) }}" class="m-0"
                                   onsubmit="return swalConfirm(event, 'Hapus Pengumuman?', 'Pengumuman ini beserta riwayat keterbacaan siswa akan dihapus permanen.')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" 
-                                        class="py-1.5 px-3 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg inline-flex items-center gap-1 transition-colors"
+                                        class="py-1.5 px-3 text-xs font-semibold text-rose-600 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg inline-flex items-center gap-1 transition-colors shadow-xs"
                                         title="Hapus Pengumuman">
-                                    <span class="material-symbols-outlined text-sm">delete</span>
-                                    <span class="hidden sm:inline">Hapus</span>
+                                    <span class="material-symbols-outlined text-sm text-rose-500">delete</span>
+                                    <span>Hapus</span>
                                 </button>
                             </form>
                         </div>

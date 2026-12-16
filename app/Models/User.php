@@ -7,6 +7,21 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string $password
+ * @property string|null $role
+ * @property bool $is_active
+ * @property \Illuminate\Support\Carbon|null $email_verified_at
+ * @property string|null $remember_token
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\WaliKelas|null $waliKelas
+ * @property-read \App\Models\Bendahara|null $bendahara
+ * @property-read \App\Models\Siswa|null $siswa
+ */
 class User extends Authenticatable
 {
     use HasFactory, Notifiable, HasRoles;

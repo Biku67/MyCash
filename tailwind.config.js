@@ -44,8 +44,13 @@ export default {
                 },
             },
             boxShadow: {
+                '2xs': '0 1px 1px 0 rgba(0, 0, 0, 0.03)',
+                'xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
                 'nav': '0 2px 16px rgba(0, 0, 0, 0.06)',
                 'card-hover': '0 8px 30px rgba(0, 0, 0, 0.08)',
+            },
+            backdropBlur: {
+                'xs': '2px',
             },
         },
     },

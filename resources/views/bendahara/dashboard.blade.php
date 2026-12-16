@@ -5,10 +5,6 @@
     <!-- Welcome Header Card -->
     <div class="card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold mb-2">
-                <span class="w-2 h-2 rounded-full bg-teal-500"></span>
-                <span>Tahun Ajaran Aktif</span>
-            </div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 font-heading">
                 Selamat Datang! <span class="text-navy">{{ $user->name }}</span>
             </h1>
@@ -234,9 +230,9 @@
 <style>
     /* Responsive Mobile Card View for Recent Transactions Table */
     @media (max-width: 767.98px) {
-        .recent-transactions-table, 
-        .recent-transactions-table tbody, 
-        .recent-transactions-table tr, 
+        .recent-transactions-table,
+        .recent-transactions-table tbody,
+        .recent-transactions-table tr,
         .recent-transactions-table td {
             display: block;
             width: 100% !important;

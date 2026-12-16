@@ -4,10 +4,13 @@ namespace App\Http\Controllers\WaliKelas;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransaksiKas;
+use App\Models\JenisTransaksi;
 use App\Models\Kategori;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Exports\BendaharaReportExport;
+use App\Exports\StudentKasMatrixExport;
+use App\Services\KasTransactionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -63,6 +66,7 @@ class ReportController extends Controller
                 'categoryId' => null,
                 'type' => 'all',
                 'categories' => collect(),
+                'jenisTransaksiList' => JenisTransaksi::orderBy('id')->get(),
                 'selectedKodeKelas' => null,
             ]);
         }
@@ -83,19 +87,19 @@ class ReportController extends Controller
         // Calculate Saldo Awal (sebelum tanggal mulai)
         $incomeBefore = (clone $baseQuery)
             ->whereDate('tanggal_transaksi', '<', $startDate)
-            ->where('jenis_transaksi', 'pemasukan')
+            ->pemasukan()
             ->sum('total_nominal');
 
         $expenseBefore = (clone $baseQuery)
             ->whereDate('tanggal_transaksi', '<', $startDate)
-            ->where('jenis_transaksi', 'pengeluaran')
+            ->pengeluaran()
             ->sum('total_nominal');
 
         $saldoAwal = (float)($incomeBefore - $expenseBefore);
 
         // Filtered transactions query within date range
         $query = (clone $baseQuery)
-            ->with(['kategori', 'bendahara.user', 'detailTransaksi.siswa'])
+            ->with(['kategori', 'jenisTransaksi', 'bendahara.user', 'detailTransaksi.siswa'])
             ->whereBetween('tanggal_transaksi', [$startDate, $endDate]);
 
         if ($categoryId) {
@@ -103,12 +107,18 @@ class ReportController extends Controller
         }
 
         if ($type && $type !== 'all') {
-            $query->where('jenis_transaksi', $type);
+            if ($type === JenisTransaksi::PEMASUKAN) {
+                $query->pemasukan();
+            } elseif ($type === JenisTransaksi::PENGELUARAN) {
+                $query->pengeluaran();
+            } else {
+                $query->where('jenis_transaksi', $type);
+            }
         }
 
         // Summary metrics in the filtered range
-        $totalIncome = (float)(clone $query)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-        $totalExpense = (float)(clone $query)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+        $totalIncome = (float)(clone $query)->pemasukan()->sum('total_nominal');
+        $totalExpense = (float)(clone $query)->pengeluaran()->sum('total_nominal');
         $netFlow = $totalIncome - $totalExpense;
         $saldoAkhir = $saldoAwal + $netFlow;
 
@@ -175,7 +185,8 @@ class ReportController extends Controller
             $expenseData = [];
         }
 
-        $categories = Kategori::orderBy('nama_kategori')->get();
+        $categories = Kategori::with('jenisTransaksi')->orderBy('nama_kategori')->get();
+        $jenisTransaksiList = JenisTransaksi::orderBy('id')->get();
 
         return view('wali-kelas.reports.index', compact(
             'kelasList',
@@ -194,6 +205,7 @@ class ReportController extends Controller
             'categoryId',
             'type',
             'categories',
+            'jenisTransaksiList',
             'selectedKodeKelas'
         ));
     }
@@ -237,27 +249,33 @@ class ReportController extends Controller
         }
 
         if ($type && $type !== 'all') {
-            $baseQuery->where('jenis_transaksi', $type);
+            if ($type === JenisTransaksi::PEMASUKAN) {
+                $baseQuery->pemasukan();
+            } elseif ($type === JenisTransaksi::PENGELUARAN) {
+                $baseQuery->pengeluaran();
+            } else {
+                $baseQuery->where('jenis_transaksi', $type);
+            }
         }
 
         $incomeBefore = (clone $baseQuery)
             ->whereDate('tanggal_transaksi', '<', $startDate)
-            ->where('jenis_transaksi', 'pemasukan')
+            ->pemasukan()
             ->sum('total_nominal');
 
         $expenseBefore = (clone $baseQuery)
             ->whereDate('tanggal_transaksi', '<', $startDate)
-            ->where('jenis_transaksi', 'pengeluaran')
+            ->pengeluaran()
             ->sum('total_nominal');
 
         $saldoAwal = (float)($incomeBefore - $expenseBefore);
 
         $query = (clone $baseQuery)
-            ->with(['kategori', 'bendahara.user', 'detailTransaksi.siswa'])
+            ->with(['kategori', 'jenisTransaksi', 'bendahara.user', 'detailTransaksi.siswa'])
             ->whereBetween('tanggal_transaksi', [$startDate, $endDate]);
 
-        $totalIncome = (float)(clone $query)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-        $totalExpense = (float)(clone $query)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+        $totalIncome = (float)(clone $query)->pemasukan()->sum('total_nominal');
+        $totalExpense = (float)(clone $query)->pengeluaran()->sum('total_nominal');
         $saldoAkhir = $saldoAwal + ($totalIncome - $totalExpense);
 
         $transactions = $query->orderBy('tanggal_transaksi', 'asc')->orderBy('id', 'asc')->get();
@@ -332,6 +350,76 @@ class ReportController extends Controller
 
         return Excel::download(
             new BendaharaReportExport($kodeKelas, $startDate, $endDate, $categoryId, $type),
+            $filename
+        );
+    }
+
+    /**
+     * Export student cash payment matrix report to PDF for Wali Kelas.
+     */
+    public function exportStudentPdf(Request $request, KasTransactionService $transactionService)
+    {
+        $waliKelas = $this->getWaliKelas();
+        $kelasList = $waliKelas->kelas()->get();
+
+        if ($kelasList->isEmpty()) {
+            abort(404, 'Tidak ada kelas yang ditemukan.');
+        }
+
+        $selectedKodeKelas = $request->input('kode_kelas', $kelasList->first()->kode_kelas);
+        $kelas = $kelasList->where('kode_kelas', $selectedKodeKelas)->first() ?? $kelasList->first();
+        $kodeKelas = $kelas->kode_kelas;
+
+        $matrixData = $transactionService->getStudentKasMatrix($kodeKelas);
+
+        $periods = $matrixData['periods'];
+        $feePeriodType = $matrixData['feePeriodType'];
+        $feeAmount = $matrixData['feeAmount'];
+        $students = $matrixData['students'];
+        $summary = $matrixData['summary'];
+        $bendahara = $kelas->bendahara->first();
+
+        $pdf = Pdf::loadView('exports.student-kas-matrix-pdf', compact(
+            'kelas',
+            'kodeKelas',
+            'periods',
+            'feePeriodType',
+            'feeAmount',
+            'students',
+            'summary',
+            'bendahara',
+            'waliKelas'
+        ))->setPaper('a4', 'landscape');
+
+        $filename = 'rekap-kas-siswa-' . $kodeKelas . '-' . now()->format('YmdHis') . '.pdf';
+
+        if ($request->has('download') && $request->input('download') == '1') {
+            return $pdf->download($filename);
+        }
+
+        return $pdf->stream($filename);
+    }
+
+    /**
+     * Export student cash payment matrix report to Excel (.xlsx) for Wali Kelas.
+     */
+    public function exportStudentExcel(Request $request)
+    {
+        $waliKelas = $this->getWaliKelas();
+        $kelasList = $waliKelas->kelas()->get();
+
+        if ($kelasList->isEmpty()) {
+            abort(404, 'Tidak ada kelas yang ditemukan.');
+        }
+
+        $selectedKodeKelas = $request->input('kode_kelas', $kelasList->first()->kode_kelas);
+        $kelas = $kelasList->where('kode_kelas', $selectedKodeKelas)->first() ?? $kelasList->first();
+        $kodeKelas = $kelas->kode_kelas;
+
+        $filename = 'rekap-kas-siswa-' . $kodeKelas . '-' . now()->format('YmdHis') . '.xlsx';
+
+        return Excel::download(
+            new StudentKasMatrixExport($kodeKelas),
             $filename
         );
     }

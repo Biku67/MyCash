@@ -39,18 +39,27 @@
         </div>
     </div>
 
+    <!-- Info Banner: Penunjukan Bendahara oleh Wali Kelas -->
+    <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-blue-900 flex items-start gap-3 shadow-sm">
+        <span class="material-symbols-outlined text-blue-600 mt-0.5 text-xl flex-shrink-0">info</span>
+        <div class="text-xs sm:text-sm leading-relaxed">
+            <span class="font-semibold text-blue-950">Informasi Alur Bendahara:</span>
+            Akun Bendahara saat ini ditunjuk langsung oleh <strong>Wali Kelas</strong> melalui menu <em>Data Siswa Kelas</em> sesuai siswa yang terdaftar di kelas masing-masing. Administrator tetap dapat memantau data bendahara di bawah ini.
+        </div>
+    </div>
+
     <!-- DataTables Card -->
     <div class="card overflow-hidden border border-slate-200/80 rounded-2xl shadow-sm">
         <div class="p-2 sm:p-5 overflow-x-visible sm:overflow-x-auto w-full">
             <table id="bendaharaTable" class="w-full table-clean table-responsive-cards text-left border-collapse text-xs sm:text-sm">
                 <thead>
                     <tr>
-                        <th class="w-10 text-center">No</th>
-                        <th class="min-w-[180px]">Nama Bendahara</th>
-                        <th class="min-w-[140px]">Kelas</th>
-                        <th class="min-w-[120px]">Kontak & NIS</th>
+                        <th class="w-12 text-center">No</th>
+                        <th>Nama Bendahara</th>
+                        <th class="w-36">Kelas</th>
+                        <th class="w-44">Kontak & NIS</th>
                         <th class="w-28 text-center">Siswa</th>
-                        <th class="text-right w-24">Aksi</th>
+                        <th class="text-right whitespace-nowrap w-px">Aksi</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -73,7 +82,7 @@ $(document).ready(function() {
             { data: 'kelas_badge', name: 'kode_kelas' },
             { data: 'contact_info', name: 'nis' },
             { data: 'students_count', name: 'students_count', orderable: false, searchable: false, className: 'text-center' },
-            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right whitespace-nowrap' }
         ],
         createdRow: function(row, data, dataIndex) {
             const labels = ['No', 'Nama Bendahara', 'Kelas', 'Kontak & NIS', 'Siswa', 'Aksi'];

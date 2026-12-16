@@ -35,7 +35,7 @@
             </div>
 
             <div id="tour-bendahara-tx-category">
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kategori</label>
+                <label for="categorySelect" class="block text-xs font-semibold text-slate-600 mb-1.5">Kategori</label>
                 <select name="category" id="categorySelect" x-model="category" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl ui selection dropdown">
                     <template x-for="opt in categoryOptions" :key="opt">
                         <option :value="opt" x-text="opt" :selected="category === opt"></option>
@@ -47,7 +47,7 @@
             <div class="space-y-4">
                 <div id="tour-bendahara-form-student" x-show="type === 'income' && category === 'Uang Kas'" x-transition x-cloak class="space-y-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Siswa Pembayar</label>
+                        <label for="student_id" class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Siswa Pembayar</label>
                         <select name="student_id" id="student_id" class="ui search selection dropdown w-full">
                             <option value="">-- Cari / Pilih Siswa --</option>
                             @foreach($students as $student)
@@ -69,19 +69,19 @@
 
                 <div id="tour-bendahara-tx-amount">
                     <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-xs font-semibold text-slate-600">Jumlah Nominal (Rp)</label>
+                        <label for="amount" class="block text-xs font-semibold text-slate-600">Jumlah Nominal (Rp)</label>
                         <div x-show="type === 'expense'" x-cloak class="text-[11px] font-semibold text-slate-500">
                             Sisa Saldo Kas: <span class="text-emerald-600 font-bold">Rp {{ number_format($currentSaldo ?? 0, 0, ',', '.') }}</span>
                         </div>
                     </div>
-                    <input type="number" name="amount" value="{{ old('amount') }}" required min="0" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Contoh: 20000">
+                    <input type="number" id="amount" name="amount" value="{{ old('amount') }}" required min="0" class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" placeholder="Contoh: 20000">
                     @error('amount')<p class="mt-1 text-xs text-rose-500">{{ $message }}</p>@enderror
                 </div>
             </div>
             
             <div id="tour-bendahara-tx-description">
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Deskripsi / Keterangan</label>
-                <input type="text" name="description" x-model="description" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" :placeholder="type === 'income' ? 'Pembayaran Uang Kas' : 'Pembelian spidol dan penghapus papan'">
+                <label for="description" class="block text-xs font-semibold text-slate-600 mb-1.5">Deskripsi / Keterangan</label>
+                <input type="text" id="description" name="description" x-model="description" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl" :placeholder="type === 'income' ? 'Pembayaran Uang Kas' : 'Pembelian spidol dan penghapus papan'">
                 @error('description')<p class="mt-1 text-xs text-rose-500">{{ $message }}</p>@enderror
             </div>
             

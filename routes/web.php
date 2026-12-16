@@ -56,6 +56,8 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/bendahara/report', [App\Http\Controllers\Bendahara\ReportController::class, 'index'])->name('bendahara.report.index');
     Route::get('/bendahara/report/export-excel', [App\Http\Controllers\Bendahara\ReportController::class, 'exportExcel'])->name('bendahara.report.exportExcel');
     Route::get('/bendahara/report/export-pdf', [App\Http\Controllers\Bendahara\ReportController::class, 'exportPdf'])->name('bendahara.report.exportPdf');
+    Route::get('/bendahara/report/export-student-excel', [App\Http\Controllers\Bendahara\ReportController::class, 'exportStudentExcel'])->name('bendahara.report.exportStudentExcel');
+    Route::get('/bendahara/report/export-student-pdf', [App\Http\Controllers\Bendahara\ReportController::class, 'exportStudentPdf'])->name('bendahara.report.exportStudentPdf');
 
     // ─── Announcements (Bendahara)
     Route::get('/bendahara/announcements', [App\Http\Controllers\Bendahara\AnnouncementController::class, 'index'])->name('bendahara.announcements.index');
@@ -65,6 +67,12 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/bendahara/announcements/{id}/edit', [App\Http\Controllers\Bendahara\AnnouncementController::class, 'edit'])->name('bendahara.announcements.edit');
     Route::put('/bendahara/announcements/{id}', [App\Http\Controllers\Bendahara\AnnouncementController::class, 'update'])->name('bendahara.announcements.update');
     Route::delete('/bendahara/announcements/{id}', [App\Http\Controllers\Bendahara\AnnouncementController::class, 'destroy'])->name('bendahara.announcements.destroy');
+
+    // ─── Kategori Kas (Bendahara)
+    Route::get('/bendahara/categories', [App\Http\Controllers\Bendahara\CategoryController::class, 'index'])->name('bendahara.categories.index');
+    Route::post('/bendahara/categories', [App\Http\Controllers\Bendahara\CategoryController::class, 'store'])->name('bendahara.categories.store');
+    Route::put('/bendahara/categories/{id}', [App\Http\Controllers\Bendahara\CategoryController::class, 'update'])->name('bendahara.categories.update');
+    Route::delete('/bendahara/categories/{id}', [App\Http\Controllers\Bendahara\CategoryController::class, 'destroy'])->name('bendahara.categories.destroy');
 });
 
 // ─── Super Admin (Kelola Bendahara, Kelas, Wali Kelas)
@@ -110,12 +118,16 @@ Route::middleware(['auth', 'role:wali_kelas'])->prefix('wali-kelas')->name('wali
     Route::put('/students/{id}', [App\Http\Controllers\WaliKelas\StudentController::class, 'update'])->name('students.update');
     Route::delete('/students/{id}', [App\Http\Controllers\WaliKelas\StudentController::class, 'destroy'])->name('students.destroy');
     Route::post('/students/{id}/reset-password', [App\Http\Controllers\WaliKelas\StudentController::class, 'resetPassword'])->name('students.resetPassword');
+    Route::post('/students/{id}/appoint-bendahara', [App\Http\Controllers\WaliKelas\StudentController::class, 'appointBendahara'])->name('students.appointBendahara');
+    Route::post('/students/{id}/revoke-bendahara', [App\Http\Controllers\WaliKelas\StudentController::class, 'revokeBendahara'])->name('students.revokeBendahara');
 
     // Laporan & Checklist Keuangan Kas (Wali Kelas)
     Route::get('/checklist', [App\Http\Controllers\WaliKelas\ChecklistController::class, 'index'])->name('checklist.index');
     Route::get('/report', [App\Http\Controllers\WaliKelas\ReportController::class, 'index'])->name('report.index');
     Route::get('/report/export-excel', [App\Http\Controllers\WaliKelas\ReportController::class, 'exportExcel'])->name('report.exportExcel');
     Route::get('/report/export-pdf', [App\Http\Controllers\WaliKelas\ReportController::class, 'exportPdf'])->name('report.exportPdf');
+    Route::get('/report/export-student-excel', [App\Http\Controllers\WaliKelas\ReportController::class, 'exportStudentExcel'])->name('report.exportStudentExcel');
+    Route::get('/report/export-student-pdf', [App\Http\Controllers\WaliKelas\ReportController::class, 'exportStudentPdf'])->name('report.exportStudentPdf');
 });
 
 // ─── Siswa (Dashboard & Riwayat Pembayaran Checklist Kas)

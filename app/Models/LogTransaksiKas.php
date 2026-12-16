@@ -4,7 +4,24 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int|null $id_transaksi_kas
+ * @property string $kode_kelas
+ * @property int $user_id
+ * @property string $aksi
+ * @property string $alasan
+ * @property array|null $data_sebelumnya
+ * @property array|null $data_sesudahnya
+ * @property bool $is_read
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\User $user
+ * @property-read \App\Models\Kelas $kelas
+ * @property-read \App\Models\TransaksiKas|null $transaksiKas
+ */
 class LogTransaksiKas extends Model
 {
     use HasFactory;

@@ -2,13 +2,13 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use App\Models\Bendahara;
+use App\Models\Kelas;
+use App\Models\Siswa;
 use App\Models\User;
 use App\Models\WaliKelas;
-use App\Models\Kelas;
-use App\Models\Bendahara;
-use App\Models\Siswa;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RoleAndPermissionSeeder::class,
+            JenisTransaksiSeeder::class,
             KategoriSeeder::class,
         ]);
 
@@ -23,10 +24,10 @@ class DatabaseSeeder extends Seeder
         $adminUser = User::firstOrCreate(
             ['email' => 'admin@mycash.app'],
             [
-                'name'     => 'Super Admin',
+                'name' => 'Super Admin',
                 'password' => Hash::make('password'),
-                'role'     => 'admin',
-                'is_active'=> true,
+                'role' => 'admin',
+                'is_active' => true,
             ]
         );
         $adminUser->assignRole('admin');
@@ -35,10 +36,10 @@ class DatabaseSeeder extends Seeder
         $waliUser = User::firstOrCreate(
             ['email' => 'walikelas@mycash.app'],
             [
-                'name'     => 'Pak Ali',
+                'name' => 'Pak Ali',
                 'password' => Hash::make('password'),
-                'role'     => 'wali_kelas',
-                'is_active'=> true,
+                'role' => 'wali_kelas',
+                'is_active' => true,
             ]
         );
         $waliUser->assignRole('wali_kelas');
@@ -46,8 +47,8 @@ class DatabaseSeeder extends Seeder
         $waliProfil = WaliKelas::firstOrCreate(
             ['user_id' => $waliUser->id],
             [
-                'nama'  => 'Pak Ali',
-                'nip'   => '197801012005012001',
+                'nama' => 'Pak Ali',
+                'nip' => '197801012005012001',
                 'no_hp' => '081299887766',
             ]
         );
@@ -56,34 +57,34 @@ class DatabaseSeeder extends Seeder
         $kelas = Kelas::firstOrCreate(
             ['kode_kelas' => 'XII-RPL-1'],
             [
-                'nama_kelas'      => 'XII RPL 1',
-                'id_wali_kelas'   => $waliProfil->id,
-                'tipe_periode'    => 'bulanan',
+                'nama_kelas' => 'XII RPL 1',
+                'id_wali_kelas' => $waliProfil->id,
+                'tipe_periode' => 'bulanan',
                 'nominal_standar' => 20000.00,
             ]
         );
 
         // ─── 4. Bendahara ────────────────────────────────
-        $bendaharaUser = User::firstOrCreate(
-            ['email' => 'bendahara@mycash.app'],
-            [
-                'name'     => 'Michael Gunawan',
-                'password' => Hash::make('password'),
-                'role'     => 'bendahara',
-                'is_active'=> true,
-            ]
-        );
-        $bendaharaUser->assignRole('bendahara');
+        // $bendaharaUser = User::firstOrCreate(
+        //     ['email' => 'bendahara@mycash.app'],
+        //     [
+        //         'name' => 'Michael Gunawan',
+        //         'password' => Hash::make('password'),
+        //         'role' => 'bendahara',
+        //         'is_active' => true,
+        //     ]
+        // );
+        // $bendaharaUser->assignRole('bendahara');
 
-        $bendaharaProfil = Bendahara::firstOrCreate(
-            ['user_id' => $bendaharaUser->id],
-            [
-                'kode_kelas' => $kelas->kode_kelas,
-                'nama'       => 'Michael Gunawan',
-                'nis'        => '20240001',
-                'no_hp'      => '081234567890',
-            ]
-        );
+        // $bendaharaProfil = Bendahara::firstOrCreate(
+        //     ['user_id' => $bendaharaUser->id],
+        //     [
+        //         'kode_kelas' => $kelas->kode_kelas,
+        //         'nama' => 'Michael Gunawan',
+        //         'nis' => '20240001',
+        //         'no_hp' => '081234567890',
+        //     ]
+        // );
 
         // ─── 5. Siswa ────────────────────────────────────
         $students = [
@@ -98,10 +99,10 @@ class DatabaseSeeder extends Seeder
             $sUser = User::firstOrCreate(
                 ['email' => $sData['email']],
                 [
-                    'name'     => $sData['name'],
+                    'name' => $sData['name'],
                     'password' => Hash::make('password'),
-                    'role'     => 'siswa',
-                    'is_active'=> true,
+                    'role' => 'siswa',
+                    'is_active' => true,
                 ]
             );
             $sUser->assignRole('siswa');
@@ -110,9 +111,9 @@ class DatabaseSeeder extends Seeder
                 ['user_id' => $sUser->id],
                 [
                     'kode_kelas' => $kelas->kode_kelas,
-                    'nama'       => $sData['name'],
-                    'nis'        => $sData['nis'],
-                    'no_hp'      => '0812' . rand(10000000, 99999999),
+                    'nama' => $sData['name'],
+                    'nis' => $sData['nis'],
+                    'no_hp' => '0812'.rand(10000000, 99999999),
                 ]
             );
         }

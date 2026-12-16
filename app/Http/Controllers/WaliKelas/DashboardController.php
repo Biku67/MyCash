@@ -26,11 +26,11 @@ class DashboardController extends Controller
         $kodeKelasArray = $kelasList->pluck('kode_kelas')->toArray();
         if (!empty($kodeKelasArray)) {
             $totalMasuk = (float)TransaksiKas::whereIn('kode_kelas', $kodeKelasArray)
-                ->where('jenis_transaksi', 'pemasukan')
+                ->pemasukan()
                 ->sum('total_nominal');
 
             $totalKeluar = (float)TransaksiKas::whereIn('kode_kelas', $kodeKelasArray)
-                ->where('jenis_transaksi', 'pengeluaran')
+                ->pengeluaran()
                 ->sum('total_nominal');
 
             $totalKasTerkumpul = max(0, $totalMasuk - $totalKeluar);
@@ -38,8 +38,8 @@ class DashboardController extends Controller
 
         // Hitung statistik per kelas
         $kelasListWithStats = $kelasList->map(function ($k) {
-            $in = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-            $out = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+            $in = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->pemasukan()->sum('total_nominal');
+            $out = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->pengeluaran()->sum('total_nominal');
             $k->total_masuk = $in;
             $k->total_keluar = $out;
             $k->saldo_kas = max(0, $in - $out);
@@ -68,7 +68,7 @@ class DashboardController extends Controller
         // 5 Transaksi Terbaru di Kelas Binaan
         $recentTransactions = !empty($kodeKelasArray)
             ? TransaksiKas::whereIn('kode_kelas', $kodeKelasArray)
-                ->with(['kelas', 'kategori', 'bendahara'])
+                ->with(['kelas', 'kategori', 'jenisTransaksi', 'bendahara'])
                 ->latest('tanggal_transaksi')
                 ->latest('id')
                 ->take(5)

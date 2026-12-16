@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreWaliKelasRequest;
+use App\Http\Requests\UpdateWaliKelasRequest;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\WaliKelas;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Yajra\DataTables\Facades\DataTables;
 
 class WaliKelasController extends Controller
@@ -60,15 +63,17 @@ class WaliKelasController extends Controller
                     $nama = htmlspecialchars($w->nama, ENT_QUOTES, 'UTF-8');
 
                     return '
-                    <div class="flex items-center justify-end gap-1">
-                        <a href="' . $editUrl . '" class="p-1.5 text-gray-400 hover:text-navy hover:bg-navy/5 rounded-lg transition-colors" title="Edit Wali Kelas">
-                            <span class="material-symbols-outlined text-lg">edit</span>
+                    <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <a href="' . $editUrl . '" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-all shadow-xs" title="Edit Wali Kelas">
+                            <span class="material-symbols-outlined text-sm text-slate-500">edit</span>
+                            <span>Edit</span>
                         </a>
-                        <form method="POST" action="' . $deleteUrl . '" onsubmit="return confirmDeleteWaliKelas(event, \'' . $nama . '\')">
+                        <form method="POST" action="' . $deleteUrl . '" onsubmit="return confirmDeleteWaliKelas(event, \'' . $nama . '\')" class="m-0 inline-flex">
                             ' . csrf_field() . '
                             ' . method_field('DELETE') . '
-                            <button type="submit" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Wali Kelas">
-                                <span class="material-symbols-outlined text-lg">delete</span>
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg transition-all shadow-xs" title="Hapus Wali Kelas">
+                                <span class="material-symbols-outlined text-sm text-rose-500">delete</span>
+                                <span>Hapus</span>
                             </button>
                         </form>
                     </div>';
@@ -88,41 +93,35 @@ class WaliKelasController extends Controller
         return view('admin.wali-kelas.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreWaliKelasRequest $request)
     {
-        $validated = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
-            'nip'      => 'nullable|string|max:30|unique:wali_kelas,nip',
-            'no_hp'    => 'nullable|string|max:20',
-        ], [
-            'email.unique' => 'Email ini sudah terdaftar di sistem.',
-            'nip.unique' => 'NIP ini sudah terdaftar untuk wali kelas lain.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'password.min' => 'Password minimal 8 karakter.',
-        ]);
+        $validated = $request->validated();
 
-        DB::transaction(function () use ($validated) {
-            $user = User::create([
-                'name'      => $validated['name'],
-                'email'     => $validated['email'],
-                'password'  => Hash::make($validated['password']),
-                'role'      => 'wali_kelas',
-                'is_active' => true,
-            ]);
+        try {
+            DB::transaction(function () use ($validated) {
+                $user = User::create([
+                    'name'      => $validated['name'],
+                    'email'     => $validated['email'],
+                    'password'  => Hash::make($validated['password']),
+                    'role'      => 'wali_kelas',
+                    'is_active' => true,
+                ]);
 
-            $user->assignRole('wali_kelas');
+                $user->assignRole('wali_kelas');
 
-            WaliKelas::create([
-                'user_id' => $user->id,
-                'nama'    => $validated['name'],
-                'nip'     => $validated['nip'] ?? null,
-                'no_hp'   => $validated['no_hp'] ?? null,
-            ]);
-        });
+                WaliKelas::create([
+                    'user_id' => $user->id,
+                    'nama'    => $validated['name'],
+                    'nip'     => $validated['nip'] ?? null,
+                    'no_hp'   => $validated['no_hp'] ?? null,
+                ]);
+            });
 
-        return redirect()->route('admin.wali-kelas.index')->with('success', 'Data Wali Kelas baru berhasil didaftarkan.');
+            return redirect()->route('admin.wali-kelas.index')->with('success', 'Data Wali Kelas baru berhasil didaftarkan.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal menambahkan wali kelas: ' . $e->getMessage(), ['exception' => $e, 'data' => $validated]);
+            return back()->withInput()->with('error', 'Gagal mendaftarkan wali kelas: ' . $e->getMessage());
+        }
     }
 
     public function edit($id)
@@ -131,40 +130,33 @@ class WaliKelasController extends Controller
         return view('admin.wali-kelas.edit', compact('waliKelas'));
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateWaliKelasRequest $request, $id)
     {
         $waliKelas = WaliKelas::with('user')->findOrFail($id);
         $user = $waliKelas->user;
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|max:255|unique:users,email,' . $user->id,
-            'nip'      => 'nullable|string|max:30|unique:wali_kelas,nip,' . $id,
-            'no_hp'    => 'nullable|string|max:20',
-            'password' => 'nullable|string|min:8|confirmed',
-        ], [
-            'email.unique' => 'Email ini sudah terdaftar di sistem.',
-            'nip.unique' => 'NIP ini sudah terdaftar untuk wali kelas lain.',
-            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
-            'password.min' => 'Password baru minimal 8 karakter.',
-        ]);
+        try {
+            DB::transaction(function () use ($validated, $waliKelas, $user) {
+                $user->name = $validated['name'];
+                $user->email = $validated['email'];
+                if (!empty($validated['password'])) {
+                    $user->password = Hash::make($validated['password']);
+                }
+                $user->save();
 
-        DB::transaction(function () use ($validated, $waliKelas, $user) {
-            $user->name = $validated['name'];
-            $user->email = $validated['email'];
-            if (!empty($validated['password'])) {
-                $user->password = Hash::make($validated['password']);
-            }
-            $user->save();
+                $waliKelas->update([
+                    'nama'  => $validated['name'],
+                    'nip'   => $validated['nip'] ?? null,
+                    'no_hp' => $validated['no_hp'] ?? null,
+                ]);
+            });
 
-            $waliKelas->update([
-                'nama'  => $validated['name'],
-                'nip'   => $validated['nip'] ?? null,
-                'no_hp' => $validated['no_hp'] ?? null,
-            ]);
-        });
-
-        return redirect()->route('admin.wali-kelas.index')->with('success', 'Data Wali Kelas berhasil diperbarui.');
+            return redirect()->route('admin.wali-kelas.index')->with('success', 'Data Wali Kelas berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal memperbarui wali kelas: ' . $e->getMessage(), ['exception' => $e, 'id' => $id]);
+            return back()->withInput()->with('error', 'Gagal memperbarui wali kelas: ' . $e->getMessage());
+        }
     }
 
     public function destroy($id)
@@ -177,14 +169,19 @@ class WaliKelasController extends Controller
                 ->with('error', "Wali Kelas {$waliKelas->nama} tidak dapat dihapus karena masih aktif ditugaskan pada kelas {$namaKelas}. Harap alihkan penugasan kelas terlebih dahulu.");
         }
 
-        DB::transaction(function () use ($waliKelas) {
-            $user = $waliKelas->user;
-            $waliKelas->delete();
-            if ($user) {
-                $user->delete();
-            }
-        });
+        try {
+            DB::transaction(function () use ($waliKelas) {
+                $user = $waliKelas->user;
+                $waliKelas->delete();
+                if ($user) {
+                    $user->delete();
+                }
+            });
 
-        return redirect()->route('admin.wali-kelas.index')->with('success', 'Data Wali Kelas berhasil dihapus.');
+            return redirect()->route('admin.wali-kelas.index')->with('success', 'Data Wali Kelas berhasil dihapus.');
+        } catch (\Throwable $e) {
+            Log::error('Gagal menghapus wali kelas: ' . $e->getMessage(), ['exception' => $e, 'id' => $id]);
+            return redirect()->route('admin.wali-kelas.index')->with('error', 'Gagal menghapus wali kelas: ' . $e->getMessage());
+        }
     }
 }

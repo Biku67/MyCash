@@ -32,8 +32,9 @@
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Kelas <span class="text-rose-500">*</span></label>
+                        <label for="nama_kelas" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Kelas <span class="text-rose-500">*</span></label>
                         <input type="text" 
+                               id="nama_kelas"
                                name="nama_kelas" 
                                x-model="namaKelas"
                                @input="onNamaInput()"
@@ -66,8 +67,8 @@
                     </div>
 
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Wali Kelas (Opsional)</label>
-                        <select name="id_wali_kelas" class="ui search selection dropdown input-clean w-full">
+                        <label for="id_wali_kelas" class="block text-xs font-semibold text-slate-700 mb-1.5">Wali Kelas (Opsional)</label>
+                        <select id="id_wali_kelas" name="id_wali_kelas" class="ui search selection dropdown input-clean w-full">
                             <option value="">-- Pilih Wali Kelas (Bisa Ditentukan Nanti) --</option>
                             @foreach($waliKelasList as $wali)
                                 <option value="{{ $wali->id }}" {{ old('id_wali_kelas') == $wali->id ? 'selected' : '' }}>

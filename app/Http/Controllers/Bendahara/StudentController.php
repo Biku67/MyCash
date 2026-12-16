@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Siswa;
 use App\Models\Kelas;
+use App\Models\JenisTransaksi;
 use App\Models\Kategori;
 use App\Models\TransaksiKas;
 use App\Models\DetailTransaksiKas;
@@ -177,14 +178,18 @@ class StudentController extends Controller
                 $amountToPay = max(0.0, $feeAmount - $currentPaidForPeriod);
 
                 if ($amountToPay > 0) {
+                    $idJenisPemasukan = JenisTransaksi::getIdByKode(JenisTransaksi::PEMASUKAN);
+
                     $kategori = Kategori::firstOrCreate(
-                        ['nama_kategori' => 'Uang Kas', 'tipe' => 'pemasukan']
+                        ['nama_kategori' => 'Uang Kas', 'tipe' => 'pemasukan'],
+                        ['id_jenis_transaksi' => $idJenisPemasukan]
                     );
 
                     $transaksi = TransaksiKas::create([
                         'kode_kelas' => $bendahara->kode_kelas,
                         'id_bendahara' => $bendahara->id,
                         'id_kategori' => $kategori->id,
+                        'id_jenis_transaksi' => $idJenisPemasukan,
                         'jenis_transaksi' => 'pemasukan',
                         'total_nominal' => $amountToPay,
                         'tanggal_transaksi' => now()->format('Y-m-d'),

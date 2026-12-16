@@ -74,12 +74,32 @@ class AdminCrudTest extends TestCase
             'password_confirmation' => 'password123',
             'kode_kelas'            => $kelas->kode_kelas,
             'nis'                   => '12345678',
-            'no_hp'                 => '081234567890',
+            'no_hp'                 => '081298765432',
         ]);
 
         $postResponse->assertRedirect(route('admin.bendahara.index'));
         $this->assertDatabaseHas('users', ['email' => $uniqueEmail, 'role' => 'bendahara']);
         $this->assertDatabaseHas('bendahara', ['nis' => '12345678', 'kode_kelas' => $kelas->kode_kelas]);
+    }
+
+    public function test_admin_cannot_create_duplicate_bendahara_with_same_nis_or_phone_or_name(): void
+    {
+        $existingBendahara = Bendahara::first();
+        $this->assertNotNull($existingBendahara);
+
+        // 1. Coba duplikat NIS & Nama di kelas yang sama (meskipun email berbeda)
+        $dupResponse = $this->actingAs($this->admin)->post(route('admin.bendahara.store'), [
+            'name'                  => $existingBendahara->nama,
+            'email'                 => 'duplikat_bendahara@example.com',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
+            'kode_kelas'            => $existingBendahara->kode_kelas,
+            'nis'                   => $existingBendahara->nis,
+            'no_hp'                 => $existingBendahara->no_hp,
+        ]);
+
+        $dupResponse->assertSessionHasErrors(['name', 'nis', 'no_hp']);
+        $this->assertDatabaseMissing('users', ['email' => 'duplikat_bendahara@example.com']);
     }
 
     public function test_admin_can_view_kelas_index_and_datatable(): void

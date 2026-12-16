@@ -25,15 +25,15 @@ class DashboardController extends Controller
         $totalBendahara = Bendahara::count();
         $totalWaliKelas = WaliKelas::count();
 
-        $totalMasukSekolah = (float)TransaksiKas::where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-        $totalKeluarSekolah = (float)TransaksiKas::where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+        $totalMasukSekolah = (float)TransaksiKas::pemasukan()->sum('total_nominal');
+        $totalKeluarSekolah = (float)TransaksiKas::pengeluaran()->sum('total_nominal');
         $totalSaldoSekolah = max(0, $totalMasukSekolah - $totalKeluarSekolah);
 
         // Rincian Kesehatan Kas Seluruh Kelas
         $rawKelas = Kelas::with(['waliKelas', 'bendahara', 'siswa'])->orderBy('nama_kelas')->get();
         $kelasList = $rawKelas->map(function ($k) {
-            $masuk = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->where('jenis_transaksi', 'pemasukan')->sum('total_nominal');
-            $keluar = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->where('jenis_transaksi', 'pengeluaran')->sum('total_nominal');
+            $masuk = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->pemasukan()->sum('total_nominal');
+            $keluar = (float)TransaksiKas::where('kode_kelas', $k->kode_kelas)->pengeluaran()->sum('total_nominal');
             $k->total_masuk = $masuk;
             $k->total_keluar = $keluar;
             $k->saldo_kas = max(0, $masuk - $keluar);
@@ -47,7 +47,7 @@ class DashboardController extends Controller
         $chartClassStudents = $kelasList->pluck('total_siswa')->toArray();
 
         // 5 Transaksi Terbaru Seluruh Kelas
-        $recentTransactions = TransaksiKas::with(['kelas', 'kategori', 'bendahara'])
+        $recentTransactions = TransaksiKas::with(['kelas', 'kategori', 'jenisTransaksi', 'bendahara'])
             ->latest('tanggal_transaksi')
             ->latest('id')
             ->take(5)

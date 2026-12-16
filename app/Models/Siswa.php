@@ -4,7 +4,23 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $kode_kelas
+ * @property string $nama
+ * @property string $nis
+ * @property string|null $no_hp
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\User $user
+ * @property-read \App\Models\Kelas $kelas
+ * @property-read \App\Models\Bendahara|null $bendahara
+ */
 class Siswa extends Model
 {
     use HasFactory;
@@ -37,5 +53,15 @@ class Siswa extends Model
     public function pengumumanPenerima()
     {
         return $this->hasMany(PengumumanPenerima::class, 'id_siswa');
+    }
+
+    public function bendahara()
+    {
+        return $this->hasOne(Bendahara::class, 'user_id', 'user_id');
+    }
+
+    public function isBendahara(): bool
+    {
+        return (bool) ($this->bendahara && $this->bendahara->is_active);
     }
 }

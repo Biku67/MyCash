@@ -40,13 +40,19 @@ class ProfileController extends Controller
 
         $user->save();
 
-        $roleProfile = $user->waliKelas ?? $user->bendahara ?? $user->siswa;
-        if ($roleProfile) {
-            $profileData = ['nama' => $user->name];
-            if (array_key_exists('no_hp', $validated)) {
-                $profileData['no_hp'] = $validated['no_hp'];
-            }
-            $roleProfile->update($profileData);
+        $profileData = ['nama' => $user->name];
+        if (array_key_exists('no_hp', $validated)) {
+            $profileData['no_hp'] = $validated['no_hp'];
+        }
+
+        if ($user->waliKelas) {
+            $user->waliKelas->update($profileData);
+        }
+        if ($user->bendahara) {
+            $user->bendahara->update($profileData);
+        }
+        if ($user->siswa) {
+            $user->siswa->update($profileData);
         }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');

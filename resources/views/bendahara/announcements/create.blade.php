@@ -47,7 +47,7 @@
                 </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <!-- Opsi 1: Satu Kelas Penuh -->
-                    <div role="button" tabindex="0" @click="targetType = 'all'"
+                    <div role="button" tabindex="0" @click="targetType = 'all'" @keydown.space.prevent="targetType = 'all'" @keydown.enter.prevent="targetType = 'all'"
                          class="cursor-pointer relative block group p-4 rounded-2xl border-2 transition-all duration-200 flex items-start justify-between gap-3 focus:outline-none"
                          :class="targetType === 'all'
                              ? 'border-teal-500 bg-gradient-to-br from-teal-50/90 via-white to-teal-50/40 shadow-sm ring-2 ring-teal-500/20'
@@ -87,7 +87,7 @@
                     </div>
 
                     <!-- Opsi 2: Perorangan / Siswa Tertentu -->
-                    <div role="button" tabindex="0" @click="targetType = 'selected'"
+                    <div role="button" tabindex="0" @click="targetType = 'selected'" @keydown.space.prevent="targetType = 'selected'" @keydown.enter.prevent="targetType = 'selected'"
                          class="cursor-pointer relative block group p-4 rounded-2xl border-2 transition-all duration-200 flex items-start justify-between gap-3 focus:outline-none"
                          :class="targetType === 'selected'
                              ? 'border-navy bg-gradient-to-br from-navy/10 via-white to-navy/5 shadow-sm ring-2 ring-navy/20'

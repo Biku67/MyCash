@@ -27,4 +27,21 @@ class WaliKelasChecklistTest extends TestCase
         $response->assertSee('Checklist Kas Siswa');
         $response->assertSee('Ketentuan Iuran Kelas');
     }
+
+    public function test_wali_kelas_can_fetch_checklist_datatable_ajax(): void
+    {
+        $waliUser = User::where('role', 'wali_kelas')->first();
+        $this->assertNotNull($waliUser);
+
+        $response = $this->actingAs($waliUser)->getJson(route('wali-kelas.checklist.index'), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
+            'draw',
+            'recordsTotal',
+            'recordsFiltered',
+            'data',
+        ]);
+    }
 }

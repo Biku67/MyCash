@@ -7,95 +7,90 @@
         body {
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             font-size: 10px;
-            color: #1e293b;
+            color: #1E293B;
             line-height: 1.4;
-            margin: 15px;
+            margin: 20px;
         }
-        .header {
+
+        /* Kop Laporan Resmi */
+        .report-header {
             text-align: center;
-            border-bottom: 2px solid #1B4F72;
+            border-bottom: 2px solid #0F2C59;
             padding-bottom: 12px;
-            margin-bottom: 16px;
+            margin-bottom: 15px;
         }
-        .title {
-            font-size: 16px;
-            font-weight: bold;
-            color: #1B4F72;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
-        }
-        .subtitle {
+        .institution-name {
             font-size: 11px;
+            font-weight: bold;
             color: #475569;
-            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
-        .meta-container {
-            width: 100%;
-            margin-bottom: 16px;
+        .report-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #0F2C59;
+            text-transform: uppercase;
+            margin: 4px 0;
+            letter-spacing: 0.5px;
         }
+        .report-subtitle {
+            font-size: 10px;
+            color: #64748B;
+        }
+
+        /* Informasi Meta Laporan */
         .meta-table {
             width: 100%;
             border-collapse: collapse;
+            margin-bottom: 15px;
         }
         .meta-table td {
             padding: 3px 6px;
             font-size: 10px;
             border: none;
         }
-        /* Summary Grid */
+
+        /* Kotak Ringkasan Saldo (Grid Formal) */
         .summary-box {
             width: 100%;
-            margin-bottom: 16px;
+            margin-bottom: 15px;
             border-collapse: collapse;
         }
         .summary-box td {
-            border: 1px solid #CBD5E1;
+            border: 1px solid #94A3B8;
             padding: 8px 10px;
             background: #F8FAFC;
+            width: 25%;
         }
         .summary-title {
             font-size: 8.5px;
             text-transform: uppercase;
-            color: #64748B;
+            color: #475569;
             font-weight: bold;
             letter-spacing: 0.5px;
         }
         .summary-amount {
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
-            color: #0F172A;
+            color: #0F2C59;
             margin-top: 3px;
         }
-        .text-green { color: #059669; }
-        .text-red { color: #DC2626; }
-        .text-navy { color: #1B4F72; }
 
-        /* Data Table */
+        /* Tabel Mutasi Utama */
         table.data-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 8px;
-            page-break-inside: auto;
-        }
-        table.data-table thead {
-            display: table-header-group;
-        }
-        table.data-table tfoot {
-            display: table-footer-group;
-        }
-        table.data-table tr {
-            page-break-inside: avoid;
-            page-break-after: auto;
+            margin-top: 5px;
         }
         table.data-table th, table.data-table td {
-            border: 1px solid #CBD5E1;
+            border: 1px solid #94A3B8;
             padding: 6px 8px;
             text-align: left;
         }
         table.data-table th {
-            background-color: #1B4F72;
-            color: #ffffff;
+            background-color: #0F2C59;
+            color: #FFFFFF;
             font-size: 9px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -104,13 +99,14 @@
         table.data-table tr:nth-child(even) td {
             background-color: #F8FAFC;
         }
+
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .font-bold { font-weight: bold; }
 
-        /* Signatures */
+        /* Bagian Tanda Tangan Resmi */
         .signatures {
-            margin-top: 35px;
+            margin-top: 30px;
             width: 100%;
             page-break-inside: avoid;
         }
@@ -129,26 +125,26 @@
             margin-top: 60px;
             font-weight: bold;
             text-decoration: underline;
-            color: #0F172A;
+            color: #0F2C59;
         }
         .signature-title {
-            color: #64748B;
+            color: #475569;
             font-size: 9px;
             margin-top: 2px;
         }
+
         .footer {
             margin-top: 25px;
             text-align: right;
             font-size: 8.5px;
-            color: #94A3B8;
-            border-top: 1px solid #E2E8F0;
+            color: #64748B;
+            border-top: 1px solid #CBD5E1;
             padding-top: 8px;
         }
     </style>
 </head>
 <body>
     @php
-        // Safely resolve Bendahara model/name
         $resolvedBendahara = null;
         if ($bendahara instanceof \App\Models\Bendahara) {
             $resolvedBendahara = $bendahara;
@@ -161,7 +157,6 @@
         }
         $bendaharaNama = $resolvedBendahara->nama ?? 'Bendahara Kelas';
 
-        // Safely resolve Wali Kelas model/name
         $resolvedWaliKelas = null;
         if ($waliKelas instanceof \App\Models\WaliKelas) {
             $resolvedWaliKelas = $waliKelas;
@@ -176,17 +171,20 @@
         $waliKelasNip = $resolvedWaliKelas->nip ?? '-';
     @endphp
 
-    <div class="header">
-        <div class="title">Laporan Pertanggungjawaban Kas Kelas</div>
-        <div class="subtitle">Kelas {{ $kelas->nama_kelas ?? '-' }} &bull; Sistem Pengelolaan Kas MyCash</div>
+    <!-- Kop Dokumen Laporan -->
+    <div class="report-header">
+        <div class="institution-name">Sistem Informasi Pengelolaan Kas Kelas &bull; MyCash</div>
+        <div class="report-title">Laporan Kas Kelas</div>
+        <div class="report-subtitle">Kelas {{ $kelas->nama_kelas ?? '-' }}</div>
     </div>
 
-    <table class="meta-table meta-container">
+    <!-- Informasi Detail / Meta Laporan -->
+    <table class="meta-table">
         <tr>
-            <td style="width: 18%; font-weight: bold; color: #475569;">Periode Laporan</td>
-            <td style="width: 32%;">: {{ \Carbon\Carbon::parse($startDate)->format('d F Y') }} s.d. {{ \Carbon\Carbon::parse($endDate)->format('d F Y') }}</td>
-            <td style="width: 18%; font-weight: bold; color: #475569;">Wali Kelas</td>
-            <td style="width: 32%;">: {{ $waliKelasNama }}</td>
+            <td style="width: 16%; font-weight: bold; color: #475569;">Periode Laporan</td>
+            <td style="width: 34%;">: {{ \Carbon\Carbon::parse($startDate)->format('d F Y') }} s.d. {{ \Carbon\Carbon::parse($endDate)->format('d F Y') }}</td>
+            <td style="width: 16%; font-weight: bold; color: #475569;">Wali Kelas</td>
+            <td style="width: 34%;">: {{ $waliKelasNama }}</td>
         </tr>
         <tr>
             <td style="font-weight: bold; color: #475569;">Waktu Cetak</td>
@@ -196,24 +194,24 @@
         </tr>
     </table>
 
-    <!-- Ringkasan Saldo -->
+    <!-- Ringkasan Saldo (Grid Kotak Laporan) -->
     <table class="summary-box">
         <tr>
             <td>
                 <div class="summary-title">Saldo Awal Periode</div>
-                <div class="summary-amount text-navy">Rp {{ number_format($saldoAwal, 0, ',', '.') }}</div>
+                <div class="summary-amount">Rp {{ number_format($saldoAwal, 0, ',', '.') }}</div>
             </td>
             <td>
                 <div class="summary-title">Total Pemasukan</div>
-                <div class="summary-amount text-green">+Rp {{ number_format($totalIncome, 0, ',', '.') }}</div>
+                <div class="summary-amount">+Rp {{ number_format($totalIncome, 0, ',', '.') }}</div>
             </td>
             <td>
                 <div class="summary-title">Total Pengeluaran</div>
-                <div class="summary-amount text-red">-Rp {{ number_format($totalExpense, 0, ',', '.') }}</div>
+                <div class="summary-amount">-Rp {{ number_format($totalExpense, 0, ',', '.') }}</div>
             </td>
             <td>
                 <div class="summary-title">Saldo Kas Akhir</div>
-                <div class="summary-amount text-navy font-bold">Rp {{ number_format($saldoAkhir, 0, ',', '.') }}</div>
+                <div class="summary-amount">Rp {{ number_format($saldoAkhir, 0, ',', '.') }}</div>
             </td>
         </tr>
     </table>
@@ -225,7 +223,7 @@
                 <th class="text-center" style="width: 25px;">No</th>
                 <th style="width: 65px;">Tanggal</th>
                 <th style="width: 90px;">Kategori</th>
-                <th>Keterangan / Rincian</th>
+                <th>Keterangan / Rincian Transaksi</th>
                 <th class="text-right" style="width: 75px;">Masuk (Rp)</th>
                 <th class="text-right" style="width: 75px;">Keluar (Rp)</th>
                 <th class="text-right" style="width: 80px;">Saldo (Rp)</th>
@@ -239,7 +237,7 @@
                 <td style="color: #64748B; font-style: italic;">Akumulasi kas sebelum periode laporan</td>
                 <td class="text-right">-</td>
                 <td class="text-right">-</td>
-                <td class="text-right font-bold" style="color: #1B4F72;">Rp {{ number_format($saldoAwal, 0, ',', '.') }}</td>
+                <td class="text-right font-bold" style="color: #0F2C59;">Rp {{ number_format($saldoAwal, 0, ',', '.') }}</td>
             </tr>
 
             @forelse($transactions as $index => $tx)
@@ -256,13 +254,13 @@
                             <br><span style="font-size: 8.5px; color: #64748B;">(Siswa: {{ $studentName }})</span>
                         @endif
                     </td>
-                    <td class="text-right {{ $isIncome ? 'text-green font-bold' : '' }}">
+                    <td class="text-right {{ $isIncome ? 'font-bold' : '' }}">
                         {{ $isIncome ? number_format($tx->total_nominal, 0, ',', '.') : '-' }}
                     </td>
-                    <td class="text-right {{ !$isIncome ? 'text-red font-bold' : '' }}">
+                    <td class="text-right {{ !$isIncome ? 'font-bold' : '' }}">
                         {{ !$isIncome ? number_format($tx->total_nominal, 0, ',', '.') : '-' }}
                     </td>
-                    <td class="text-right font-bold text-navy">
+                    <td class="text-right font-bold" style="color: #0F2C59;">
                         Rp {{ number_format($tx->running_balance, 0, ',', '.') }}
                     </td>
                 </tr>
@@ -277,14 +275,14 @@
         <tfoot>
             <tr style="background-color: #F1F5F9; font-weight: bold;">
                 <td colspan="4" class="text-right">TOTAL MUTASI PERIODE INI :</td>
-                <td class="text-right text-green">+Rp {{ number_format($totalIncome, 0, ',', '.') }}</td>
-                <td class="text-right text-red">-Rp {{ number_format($totalExpense, 0, ',', '.') }}</td>
-                <td class="text-right text-navy font-bold">Rp {{ number_format($saldoAkhir, 0, ',', '.') }}</td>
+                <td class="text-right">+Rp {{ number_format($totalIncome, 0, ',', '.') }}</td>
+                <td class="text-right">-Rp {{ number_format($totalExpense, 0, ',', '.') }}</td>
+                <td class="text-right" style="color: #0F2C59;">Rp {{ number_format($saldoAkhir, 0, ',', '.') }}</td>
             </tr>
         </tfoot>
     </table>
 
-    <!-- Tanda Tangan -->
+    <!-- Bagian Tanda Tangan Resmi Lembaga/Kelas -->
     <div class="signatures">
         <table>
             <tr>
@@ -292,10 +290,10 @@
                     <p>Mengetahui,</p>
                     <p>Wali Kelas {{ $kelas->nama_kelas ?? '' }}</p>
                     <div class="signature-line">{{ $waliKelasNama }}</div>
-                    <div class="signature-title">NIP / Identitas: {{ $waliKelasNip }}</div>
+                    <div class="signature-title">NIP: {{ $waliKelasNip }}</div>
                 </td>
                 <td>
-                    <p>Dicatat & Dilaporkan Oleh,</p>
+                    <p>Dibuat Oleh,</p>
                     <p>Bendahara Kelas</p>
                     <div class="signature-line">{{ $bendaharaNama }}</div>
                     <div class="signature-title">Bendahara Kelas {{ $kelas->nama_kelas ?? '' }}</div>
@@ -305,7 +303,7 @@
     </div>
 
     <div class="footer">
-        Dicetak secara otomatis melalui Sistem Informasi Kas Kelas MyCash pada {{ now()->format('d/m/Y H:i:s') }}
+        Laporan kas ini dicetak secara otomatis melalui Sistem MyCash pada {{ now()->format('d/m/Y H:i:s') }}
     </div>
 </body>
 </html>

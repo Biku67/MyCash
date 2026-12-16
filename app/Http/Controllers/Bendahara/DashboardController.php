@@ -38,11 +38,11 @@ class DashboardController extends Controller
 
             // Total akumulasi
             $totalMasuk = (float)TransaksiKas::where('kode_kelas', $kelas->kode_kelas)
-                ->where('jenis_transaksi', 'pemasukan')
+                ->pemasukan()
                 ->sum('total_nominal');
 
             $totalKeluar = (float)TransaksiKas::where('kode_kelas', $kelas->kode_kelas)
-                ->where('jenis_transaksi', 'pengeluaran')
+                ->pengeluaran()
                 ->sum('total_nominal');
 
             $saldoKas = max(0, $totalMasuk - $totalKeluar);
@@ -52,12 +52,12 @@ class DashboardController extends Controller
             $endOfMonth = now()->endOfMonth()->toDateString();
 
             $masukBulanIni = (float)TransaksiKas::where('kode_kelas', $kelas->kode_kelas)
-                ->where('jenis_transaksi', 'pemasukan')
+                ->pemasukan()
                 ->whereBetween('tanggal_transaksi', [$startOfMonth, $endOfMonth])
                 ->sum('total_nominal');
 
             $keluarBulanIni = (float)TransaksiKas::where('kode_kelas', $kelas->kode_kelas)
-                ->where('jenis_transaksi', 'pengeluaran')
+                ->pengeluaran()
                 ->whereBetween('tanggal_transaksi', [$startOfMonth, $endOfMonth])
                 ->sum('total_nominal');
 
@@ -75,12 +75,12 @@ class DashboardController extends Controller
                 $endM = $targetMonth->copy()->endOfMonth()->toDateString();
 
                 $inc = (float)TransaksiKas::where('kode_kelas', $kelas->kode_kelas)
-                    ->where('jenis_transaksi', 'pemasukan')
+                    ->pemasukan()
                     ->whereBetween('tanggal_transaksi', [$startM, $endM])
                     ->sum('total_nominal');
 
                 $exp = (float)TransaksiKas::where('kode_kelas', $kelas->kode_kelas)
-                    ->where('jenis_transaksi', 'pengeluaran')
+                    ->pengeluaran()
                     ->whereBetween('tanggal_transaksi', [$startM, $endM])
                     ->sum('total_nominal');
 
@@ -90,7 +90,7 @@ class DashboardController extends Controller
 
             // 5 Transaksi Terbaru
             $recentTransactions = TransaksiKas::where('kode_kelas', $kelas->kode_kelas)
-                ->with('kategori')
+                ->with(['kategori', 'jenisTransaksi'])
                 ->latest('tanggal_transaksi')
                 ->latest('id')
                 ->take(5)
