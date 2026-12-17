@@ -1,3 +1,13 @@
+<IfModule mod_mime.c>
+    AddType video/mp4 .mp4
+    AddType video/webm .webm
+</IfModule>
+
+<IfModule mod_setenvif.c>
+    # Prevent mod_deflate from breaking HTTP 206 byte-range video streaming
+    SetEnvIfNoCase Request_URI \.(?:mp4|webm|ogg)$ no-gzip dont-vary
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

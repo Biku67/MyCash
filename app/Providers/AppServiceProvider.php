@@ -20,10 +20,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Automatically force HTTPS when accessed via tunnels (zrok, ngrok, cloudflare)
-        if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
-            URL::forceScheme('https');
-        } elseif (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && $_SERVER['HTTP_X_FORWARDED_SSL'] === 'on') {
+        // Automatically force HTTPS when accessed via reverse proxies, Cloudflare, or tunnels
+        $forwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+        $forwardedSsl = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_SSL'] ?? ''));
+        $cfVisitor = (string) ($_SERVER['HTTP_CF_VISITOR'] ?? '');
+
+        if (
+            str_contains($forwardedProto, 'https') ||
+            $forwardedSsl === 'on' ||
+            str_contains($cfVisitor, '"https"')
+        ) {
             URL::forceScheme('https');
         }
     }

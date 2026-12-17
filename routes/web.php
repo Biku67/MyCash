@@ -7,6 +7,35 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+// Fallback asset routes when shared hosting public_html is not symlinked to public/
+Route::get('/assets/{assetPath}', function (string $assetPath) {
+    $allowed = [
+        'hero-loop.mp4' => 'video/mp4',
+        'hero-poster.jpg' => 'image/jpeg',
+    ];
+    if (!isset($allowed[$assetPath]) || !is_file($fullPath = public_path('assets/' . $assetPath))) {
+        abort(404);
+    }
+    return response()->file($fullPath, [
+        'Content-Type' => $allowed[$assetPath],
+        'Cache-Control' => 'public, max-age=604800',
+    ]);
+})->where('assetPath', 'hero-loop\.mp4|hero-poster\.jpg');
+
+Route::get('/build/assets/{file}', function (string $file) {
+    $fullPath = public_path('build/assets/' . $file);
+    if (!is_file($fullPath)) {
+        abort(404);
+    }
+    $mime = str_ends_with($file, '.css')
+        ? 'text/css; charset=UTF-8'
+        : (str_ends_with($file, '.js') ? 'application/javascript; charset=UTF-8' : 'application/octet-stream');
+    return response()->file($fullPath, [
+        'Content-Type' => $mime,
+        'Cache-Control' => 'public, max-age=31536000',
+    ]);
+})->where('file', '[A-Za-z0-9._-]+');
+
 Route::get('/dashboard', function () {
     $user = auth()->user();
     if ($user->hasRole('admin')) {

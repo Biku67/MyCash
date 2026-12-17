@@ -169,26 +169,19 @@
         }
     </style>
 </head>
-<body x-data="{ sidebarOpen: false, fluidMenuOpen: false }" class="min-h-screen">
-    <div x-show="sidebarOpen" x-transition:enter="transition-opacity ease-out duration-300" x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-in duration-200"
-         x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-         @click="sidebarOpen = false" class="fixed inset-0 bg-black/30 z-40 lg:hidden" style="display:none;"></div>
-
-    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="sidebar fixed top-0 left-0 z-50 w-[220px] h-full flex flex-col justify-between overflow-y-auto transition-transform duration-300 lg:translate-x-0">
+<body x-data="{ fluidMenuOpen: false }" class="min-h-screen">
+    <!-- Desktop Sidebar (Hidden on Mobile) -->
+    <aside class="sidebar hidden lg:flex fixed top-0 left-0 z-30 w-[220px] h-full flex-col">
         <div class="p-5 flex items-center justify-between">
             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
                 <img src="{{ asset('assets/logo-mycash.png') }}" alt="Logo MyCash" class="w-10 h-10 object-contain">
                 <span class="text-lg font-bold text-white tracking-tight" style="font-family:'Manrope',sans-serif;">MyCash</span>
             </a>
-            <button @click="sidebarOpen = false" class="lg:hidden text-white/60 hover:text-white" aria-label="Tutup sidebar">
-                <span class="material-symbols-outlined">close</span>
-            </button>
         </div>
         <div class="px-5 mb-5">
             <span class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white bg-white/15 rounded-full">Super Admin</span>
         </div>
-        <nav class="flex-1 px-3 space-y-1">
+        <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
             <a href="{{ route('admin.dashboard') }}" class="sidebar-link flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                 <span class="material-symbols-outlined text-xl {{ request()->routeIs('admin.dashboard') ? 'fill-icon' : '' }}">dashboard</span>
                 Dashboard

@@ -34,8 +34,8 @@
     <link rel="icon" type="image/png" href="{{ asset('assets/favicon.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('assets/logo-mycash.png') }}">
 
-    <!-- Preload Seamless Looping Hero Video -->
-    <link rel="preload" as="video" href="{{ asset('assets/hero-loop.mp4') }}" type="video/mp4">
+    <!-- Preload First Frame Poster for Instant Hero Paint -->
+    <link rel="preload" as="image" href="{{ asset('assets/hero-poster.jpg') }}" fetchpriority="high">
 
     <!-- Satoshi, Plus Jakarta Sans & Material Symbols Fonts -->
     <link rel="preconnect" href="https://api.fontshare.com">
@@ -357,10 +357,21 @@
             <div
                 class="h-full w-full flex flex-col justify-center overflow-hidden bg-[#060D17] select-none pt-20 pb-12 px-6 sm:px-12 lg:px-20">
 
-                <!-- Background Seamless Looping Video -->
+                <!-- Background Seamless Looping Video (with automatic fallback) -->
                 <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none flex items-center justify-center">
-                    <video id="hero-loop-video" src="{{ asset('assets/hero-loop.mp4') }}" autoplay loop muted
-                        playsinline preload="auto" class="w-full h-full block object-contain"></video>
+                    <video id="hero-loop-video"
+                        autoplay loop muted playsinline preload="auto"
+                        poster="{{ asset('assets/hero-poster.jpg') }}"
+                        data-sequence-base="{{ asset('assets/sequence') }}"
+                        class="w-full h-full block object-contain">
+                        <source src="{{ asset('assets/hero-loop.mp4') }}" type="video/mp4">
+                        <source src="/assets/hero-loop.mp4" type="video/mp4">
+                    </video>
+                    <canvas id="hero-fallback-canvas" width="1920" height="1080"
+                        class="hidden w-full h-full object-contain"></canvas>
+                    <img id="hero-fallback-img" src="{{ asset('assets/hero-poster.jpg') }}"
+                        alt="MyCash Hero Showcase"
+                        class="hidden w-full h-full object-contain select-none">
 
                     <!-- Soft Edge Vignette + Left Readability Gradient -->
                     <div
