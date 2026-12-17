@@ -7,13 +7,13 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Fallback asset routes when shared hosting public_html is not symlinked to public/
+// Fallback asset routes when shared hosting public_html is separate from base_path('public')
 Route::get('/assets/{assetPath}', function (string $assetPath) {
     $allowed = [
         'hero-loop.mp4' => 'video/mp4',
         'hero-poster.jpg' => 'image/jpeg',
     ];
-    if (!isset($allowed[$assetPath]) || !is_file($fullPath = public_path('assets/' . $assetPath))) {
+    if (!isset($allowed[$assetPath]) || !is_file($fullPath = base_path('public/assets/' . $assetPath))) {
         abort(404);
     }
     return response()->file($fullPath, [
@@ -23,7 +23,7 @@ Route::get('/assets/{assetPath}', function (string $assetPath) {
 })->where('assetPath', 'hero-loop\.mp4|hero-poster\.jpg');
 
 Route::get('/build/assets/{file}', function (string $file) {
-    $fullPath = public_path('build/assets/' . $file);
+    $fullPath = base_path('public/build/assets/' . $file);
     if (!is_file($fullPath)) {
         abort(404);
     }
