@@ -26,6 +26,7 @@ class WaliKelasChecklistTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Checklist Kas Siswa');
         $response->assertSee('Ketentuan Iuran Kelas');
+        $response->assertSee('tour-wali-checklist-mobile-dialog');
     }
 
     public function test_wali_kelas_can_fetch_checklist_datatable_ajax(): void

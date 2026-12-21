@@ -1,6 +1,9 @@
 <x-app-layout>
 @section('page-title', 'Dashboard Super Admin')
 
+{{-- ApexCharts hanya dimuat pada halaman yang benar-benar merender grafik. --}}
+<script src="{{ asset('vendor/apexcharts/apexcharts.min.js') }}"></script>
+
 <div class="space-y-6">
     <!-- Welcome Header Card -->
     <div class="card p-5 sm:p-6 border border-slate-200/80 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">

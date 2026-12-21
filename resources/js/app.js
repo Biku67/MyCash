@@ -8,13 +8,12 @@ import 'semantic-ui-dropdown/dropdown.min.js';
 import flatpickr from "flatpickr";
 import "flatpickr/dist/flatpickr.min.css";
 import { Indonesian } from "flatpickr/dist/l10n/id.js";
-import Swal from 'sweetalert2';
-import 'sweetalert2/dist/sweetalert2.min.css';
 
+// SweetAlert2 dimuat sebagai global classic script dari public/vendor di layout,
+// karena inline script Blade membutuhkannya sebelum module Vite ini dieksekusi.
 window.Alpine = Alpine;
 window.driver = driver;
 window.flatpickr = flatpickr;
-window.Swal = Swal;
 flatpickr.localize(Indonesian);
 
 // Global helper to initialize Flatpickr on date inputs
@@ -110,9 +109,31 @@ window.initSemanticDropdowns = function(container) {
     });
 };
 
+window.setupDialogLightDismiss = function(dialog) {
+    if (!dialog || dialog.dataset.lightDismissInit === '1') return;
+    dialog.dataset.lightDismissInit = '1';
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+
+    const isOutside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutside(e);
+    });
+    dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutside(e)) {
+            dialog.close();
+        }
+        pressedOutside = false;
+    });
+};
+
 document.addEventListener('DOMContentLoaded', function() {
     window.initFlatpickr();
     window.initSemanticDropdowns();
+    document.querySelectorAll('dialog[closedby="any"]').forEach((d) => window.setupDialogLightDismiss(d));
 });
 
 document.addEventListener('alpine:initialized', function() {
@@ -120,8 +141,12 @@ document.addEventListener('alpine:initialized', function() {
     window.initSemanticDropdowns();
 });
 
+// Coalesce DOM mutations into a single hydration pass per frame (DataTables
+// redraws and dialog toggles can emit hundreds of mutations in one batch).
 if (typeof MutationObserver !== 'undefined') {
-    const observer = new MutationObserver(() => {
+    let hydrationScheduled = false;
+    const hydrateDynamicControls = () => {
+        hydrationScheduled = false;
         if (typeof jQuery !== 'undefined' && jQuery.fn && jQuery.fn.dropdown) {
             const $uninitialized = jQuery('.ui.dropdown:not(.hydrated-semantic)');
             if ($uninitialized.length) {
@@ -129,11 +154,16 @@ if (typeof MutationObserver !== 'undefined') {
             }
         }
         if (typeof flatpickr !== 'undefined') {
-            const uninitializedDates = document.querySelectorAll('.datepicker-tx:not([data-fp-hydrated]), .datepicker-report:not([data-fp-hydrated])');
-            if (uninitializedDates.length) {
+            const uninitializedDates = document.querySelector('.datepicker-tx:not([data-fp-hydrated]), .datepicker-report:not([data-fp-hydrated])');
+            if (uninitializedDates) {
                 window.initFlatpickr();
             }
         }
+    };
+    const observer = new MutationObserver(() => {
+        if (hydrationScheduled) return;
+        hydrationScheduled = true;
+        requestAnimationFrame(hydrateDynamicControls);
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
 }

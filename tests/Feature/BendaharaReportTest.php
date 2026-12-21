@@ -69,6 +69,8 @@ class BendaharaReportTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Kas Bulan Mei');
         $response->assertSee('50.000');
+        $response->assertSee('reportTxDetailDialog');
+        $response->assertSee('data-detail=');
     }
 
     public function test_bendahara_can_download_excel_report(): void

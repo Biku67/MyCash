@@ -86,6 +86,24 @@ Seluruh akun hasil seeder menggunakan kata sandi default: `password`
 
 ---
 
+## Deploy ke Shared Hosting (`public_html` terpisah)
+
+Pada hosting yang document root-nya `public_html` terletak di luar direktori aplikasi Laravel, aset statis harus disalin ke sana setelah build. Jika tidak, request `/build/assets/*` dan `/assets/*` akan jatuh ke route fallback PHP di `routes/web.php` sehingga **setiap file CSS/JS/video mem-boot Laravel**.
+
+```bash
+npm run build
+php scripts/sync-public-assets.php /path/ke/public_html
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+Catatan:
+- Script hanya menyalin `public/build`, `public/assets`, dan `public/vendor`; `index.php` serta `.htaccess` milik hosting tidak ditimpa.
+- Aset lama ber-hash di `public_html/build/assets` dibersihkan otomatis.
+- Salin aturan kompresi (`mod_deflate`) dan cache (`mod_expires` / `Cache-Control: immutable`) dari `public/.htaccess` ke `.htaccess` di `public_html`, karena `.htaccess` di dalam repo tidak aktif pada model hosting ini.
+- Route fallback aset tetap dipertahankan sebagai safety net bila sinkronisasi belum dijalankan.
+
 ## Pengujian Otomatis
 
 Jalankan seluruh unit dan feature test menggunakan perintah berikut:

@@ -16,10 +16,13 @@ Route::get('/assets/{assetPath}', function (string $assetPath) {
     if (!isset($allowed[$assetPath]) || !is_file($fullPath = base_path('public/assets/' . $assetPath))) {
         abort(404);
     }
-    return response()->file($fullPath, [
+    $response = response()->file($fullPath, [
         'Content-Type' => $allowed[$assetPath],
         'Cache-Control' => 'public, max-age=604800',
-    ]);
+    ])->setAutoLastModified()->setAutoEtag();
+    $response->isNotModified(request());
+
+    return $response;
 })->where('assetPath', 'hero-loop\.mp4|hero-poster\.jpg');
 
 Route::get('/build/assets/{file}', function (string $file) {
@@ -30,10 +33,13 @@ Route::get('/build/assets/{file}', function (string $file) {
     $mime = str_ends_with($file, '.css')
         ? 'text/css; charset=UTF-8'
         : (str_ends_with($file, '.js') ? 'application/javascript; charset=UTF-8' : 'application/octet-stream');
-    return response()->file($fullPath, [
+    $response = response()->file($fullPath, [
         'Content-Type' => $mime,
-        'Cache-Control' => 'public, max-age=31536000',
-    ]);
+        'Cache-Control' => 'public, max-age=31536000, immutable',
+    ])->setAutoLastModified()->setAutoEtag();
+    $response->isNotModified(request());
+
+    return $response;
 })->where('file', '[A-Za-z0-9._-]+');
 
 Route::get('/dashboard', function () {
@@ -67,7 +73,6 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::post('/bendahara/students/reset-matrix', [App\Http\Controllers\Bendahara\StudentController::class, 'resetMatrix'])->name('bendahara.students.resetMatrix');
     Route::post('/bendahara/students/toggle-absensi', [App\Http\Controllers\Bendahara\StudentController::class, 'toggleAbsensi'])->name('bendahara.students.toggleAbsensi');
     Route::get('/bendahara/students/export', [App\Http\Controllers\Bendahara\StudentController::class, 'exportExcel'])->name('bendahara.students.export');
-    Route::get('/bendahara/students/export-excel', [App\Http\Controllers\Bendahara\StudentController::class, 'exportExcel'])->name('bendahara.students.exportExcel');
     Route::get('/bendahara/students/export-pdf', [App\Http\Controllers\Bendahara\StudentController::class, 'exportPdf'])->name('bendahara.students.exportPdf');
 
     // ─── Transactions Management
@@ -163,8 +168,6 @@ Route::middleware(['auth', 'role:wali_kelas'])->prefix('wali-kelas')->name('wali
 Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Siswa\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/history', [App\Http\Controllers\Siswa\HistoryController::class, 'index'])->name('history.index');
-    Route::get('/checklist', [App\Http\Controllers\Siswa\HistoryController::class, 'index'])->name('checklist');
-    Route::get('/transactions', fn() => redirect()->route('siswa.history.index'))->name('transactions.index');
     Route::get('/notifications', [App\Http\Controllers\Siswa\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/check-unread', [App\Http\Controllers\Siswa\NotificationController::class, 'checkUnread'])->name('notifications.checkUnread');
     Route::get('/notifications/{id}', [App\Http\Controllers\Siswa\NotificationController::class, 'show'])->name('notifications.show');

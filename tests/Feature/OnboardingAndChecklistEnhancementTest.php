@@ -38,6 +38,7 @@ class OnboardingAndChecklistEnhancementTest extends TestCase
 
         // Has automatic status message
         $response->assertSee('Status kas di bawah terisi <b>otomatis</b>', false);
+        $response->assertSee('tour-bendahara-checklist-mobile-dialog');
 
         // Does NOT contain interactive checkbox-absensi input
         $response->assertDontSee('class="checkbox-absensi');
@@ -123,6 +124,7 @@ class OnboardingAndChecklistEnhancementTest extends TestCase
 
         // Has target ID
         $response->assertSee('id="tour-siswa-history-matrix"', false);
+        $response->assertSee('tour-siswa-history-mobile-dialog');
 
         // Has automatic status notice
         $response->assertSee('Status kas di bawah terisi <b>otomatis</b>', false);

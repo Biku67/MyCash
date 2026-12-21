@@ -70,9 +70,9 @@ class TransactionController extends Controller
                     $desc = e($tx->keterangan ?? '-');
                     $studentName = $tx->detailTransaksi->first()?->siswa?->nama;
                     if ($studentName) {
-                        return '<div><span class="text-gray-800 font-medium">' . $desc . '</span><br><span class="text-[11px] text-gray-400 inline-flex items-center gap-1"><span class="material-symbols-outlined text-xs">person</span>' . e($studentName) . '</span></div>';
+                        return '<div class="max-w-[115px] sm:max-w-[260px] md:max-w-none"><span class="text-gray-800 font-medium block truncate md:whitespace-normal">' . $desc . '</span><span class="text-[11px] text-gray-400 inline-flex items-center gap-1 max-w-full truncate"><span class="material-symbols-outlined text-xs flex-shrink-0">person</span><span class="truncate">' . e($studentName) . '</span></span></div>';
                     }
-                    return '<span class="text-gray-800 font-medium">' . $desc . '</span>';
+                    return '<div class="max-w-[115px] sm:max-w-[260px] md:max-w-none"><span class="text-gray-800 font-medium block truncate md:whitespace-normal">' . $desc . '</span></div>';
                 })
                 ->addColumn('type_badge', function ($tx) {
                     if ($tx->jenis_transaksi === 'pemasukan') {
@@ -82,21 +82,52 @@ class TransactionController extends Controller
                 })
                 ->addColumn('amount_display', function ($tx) {
                     $class = $tx->jenis_transaksi === 'pemasukan' ? 'text-status-lunas' : 'text-status-menunggak';
-                    return '<span class="font-semibold ' . $class . '">Rp ' . number_format($tx->total_nominal, 0, ',', '.') . '</span>';
+                    $prefix = $tx->jenis_transaksi === 'pemasukan' ? '+' : '-';
+                    return '<span class="font-semibold ' . $class . '"><span class="md:hidden">' . $prefix . ' </span>Rp ' . number_format($tx->total_nominal, 0, ',', '.') . '</span>';
+                })
+                ->addColumn('detail_payload', function ($tx) {
+                    $firstDetail = $tx->detailTransaksi->first();
+                    $allocations = $tx->detailTransaksi
+                        ->filter(fn ($d) => !empty($d->periode))
+                        ->map(fn ($d) => [
+                            'periode' => $d->periode,
+                            'nominal' => 'Rp ' . number_format($d->nominal, 0, ',', '.'),
+                        ])
+                        ->values()
+                        ->all();
+
+                    return [
+                        'id' => $tx->id,
+                        'tanggal' => Carbon::parse($tx->tanggal_transaksi)->format('d M Y'),
+                        'jenis' => $tx->jenis_transaksi,
+                        'jenis_label' => $tx->jenis_transaksi === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran',
+                        'kategori' => $tx->kategori->nama_kategori ?? '-',
+                        'keterangan' => $tx->keterangan ?? '-',
+                        'nominal_formatted' => 'Rp ' . number_format($tx->total_nominal, 0, ',', '.'),
+                        'raw_amount' => number_format($tx->total_nominal, 0, ',', '.'),
+                        'bendahara' => $tx->bendahara->nama ?? 'Bendahara',
+                        'created_at' => $tx->created_at ? Carbon::parse($tx->created_at)->format('d M Y, H:i') : '-',
+                        'student_name' => $firstDetail?->siswa?->nama,
+                        'student_nis' => $firstDetail?->siswa?->nis,
+                        'allocations' => $allocations,
+                        'edit_url' => route('bendahara.transactions.edit', $tx->id),
+                        'delete_url' => route('bendahara.transactions.destroy', $tx->id),
+                    ];
                 })
                 ->addColumn('actions', function ($tx) {
                     $editUrl = route('bendahara.transactions.edit', $tx->id);
-                    $deleteUrl = route('bendahara.transactions.destroy', $tx->id);
-                    $desc = htmlspecialchars($tx->keterangan, ENT_QUOTES, 'UTF-8');
-                    $amount = number_format($tx->total_nominal, 0, ',', '.');
 
                     return '
                     <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
-                        <a href="' . $editUrl . '" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-all shadow-xs" title="Edit Transaksi">
+                        <button type="button" onclick="openTransactionDetailFromRow(this)" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-navy hover:text-navy-dark bg-navy/5 hover:bg-navy/10 border border-navy/15 rounded-lg transition-all shadow-xs" title="Lihat Rincian Transaksi" aria-label="Lihat rincian transaksi">
+                            <span class="material-symbols-outlined text-sm text-navy">visibility</span>
+                            <span>Detail</span>
+                        </button>
+                        <a href="' . $editUrl . '" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-all shadow-xs" title="Edit Transaksi">
                             <span class="material-symbols-outlined text-sm text-slate-500">edit</span>
                             <span>Edit</span>
                         </a>
-                        <button type="button" onclick="confirmDeleteTransaction(\'' . $deleteUrl . '\', \'' . $desc . '\', \'' . $amount . '\')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg transition-all shadow-xs" title="Hapus Transaksi">
+                        <button type="button" onclick="confirmDeleteFromRow(this)" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200/60 rounded-lg transition-all shadow-xs" title="Hapus Transaksi">
                             <span class="material-symbols-outlined text-sm text-rose-500">delete</span>
                             <span>Hapus</span>
                         </button>

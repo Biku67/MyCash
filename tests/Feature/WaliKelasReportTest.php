@@ -74,6 +74,8 @@ class WaliKelasReportTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Kas Semester Genap');
         $response->assertSee('75.000');
+        $response->assertSee('reportTxDetailDialog');
+        $response->assertSee('data-detail=');
     }
 
     public function test_wali_kelas_can_download_excel_report(): void

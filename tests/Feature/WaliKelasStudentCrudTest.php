@@ -35,13 +35,35 @@ class WaliKelasStudentCrudTest extends TestCase
         $response = $this->actingAs($waliUser)->get(route('wali-kelas.students.index'));
         $response->assertStatus(200);
         $response->assertSee($kelas->nama_kelas);
+        $response->assertSee('waliStudentDetailDialog');
 
         // AJAX DataTables request
         $ajaxResponse = $this->actingAs($waliUser)->get(route('wali-kelas.students.index'), [
             'HTTP_X-Requested-With' => 'XMLHttpRequest',
         ]);
         $ajaxResponse->assertStatus(200);
-        $ajaxResponse->assertJsonStructure(['data']);
+        $ajaxResponse->assertJsonStructure([
+            'data' => [
+                '*' => [
+                    'student_info',
+                    'nis_badge',
+                    'actions',
+                    'detail_payload' => [
+                        'id',
+                        'nama',
+                        'email',
+                        'nis',
+                        'no_hp',
+                        'is_bendahara',
+                        'edit_url',
+                        'delete_url',
+                        'reset_url',
+                        'appoint_url',
+                        'revoke_url',
+                    ],
+                ],
+            ],
+        ]);
     }
 
     public function test_wali_kelas_can_create_student_and_user_account(): void

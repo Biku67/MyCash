@@ -19,15 +19,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
         ]);
-        
-        // Eksklusi CSRF untuk mempermudah testing Postman & automasi
-        $middleware->validateCsrfTokens(except: [
-            'login',
-            'logout',
-            'bendahara/*',
-            'admin/*',
-        ]);
-       
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

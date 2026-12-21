@@ -158,6 +158,9 @@ class ReportController extends Controller
             ->orderBy('month')
             ->get();
 
+        // Satu lookup O(1) per bulan, menggantikan pemindaian koleksi berulang.
+        $chartByMonth = $chartQuery->keyBy(fn ($row) => $row->month . '|' . $row->jenis_transaksi);
+
         $months = [];
         $incomeData = [];
         $expenseData = [];
@@ -172,11 +175,11 @@ class ReportController extends Controller
                     $monthKey = $date->format('Y-m');
                     $months[] = $date->translatedFormat('M Y');
 
-                    $inc = $chartQuery->where('month', $monthKey)->where('jenis_transaksi', 'pemasukan')->first();
-                    $incomeData[] = $inc ? (float)$inc->total : 0;
+                    $inc = $chartByMonth->get($monthKey . '|pemasukan');
+                    $incomeData[] = $inc ? (float) $inc->total : 0;
 
-                    $exp = $chartQuery->where('month', $monthKey)->where('jenis_transaksi', 'pengeluaran')->first();
-                    $expenseData[] = $exp ? (float)$exp->total : 0;
+                    $exp = $chartByMonth->get($monthKey . '|pengeluaran');
+                    $expenseData[] = $exp ? (float) $exp->total : 0;
                 }
             }
         } catch (\Exception $e) {

@@ -336,8 +336,7 @@
     $stepsJson = json_encode($tourConfig[$role] ?? $tourConfig['siswa']);
 @endphp
 
-<!-- Driver.js CSS (Local Vendor) -->
-<link rel="stylesheet" href="{{ asset('vendor/driverjs/driver.css') }}"/>
+<!-- Driver.js & CSS-nya dibundel lewat resources/js/app.js (entry Vite di layout). -->
 
 <!-- Onboarding Tour Component (Alpine + Driver.js Integration) -->
 <div x-data="onboardingTour('{{ $role }}', {{ $stepsJson }})"
@@ -389,35 +388,9 @@ document.addEventListener('alpine:init', () => {
         },
 
         ensureDriverLoaded(callback) {
+            // app.js mengekspos window.driver sebagai fungsi driver() dari bundle.
             if (typeof window.driver === 'function') {
                 callback();
-                return;
-            }
-            if (window.driver?.js?.driver) {
-                window.driver = window.driver.js.driver;
-                callback();
-                return;
-            }
-            // Load from CDN fallback if not yet available
-            if (!document.getElementById('driver-js-script')) {
-                const script = document.createElement('script');
-                script.id = 'driver-js-script';
-                script.src = '{{ asset('vendor/driverjs/driver.js.iife.js') }}';
-                script.onload = () => {
-                    if (window.driver?.js?.driver) {
-                        window.driver = window.driver.js.driver;
-                    }
-                    callback();
-                };
-                document.head.appendChild(script);
-            } else {
-                const checkInterval = setInterval(() => {
-                    if (typeof window.driver === 'function' || window.driver?.js?.driver) {
-                        clearInterval(checkInterval);
-                        if (window.driver?.js?.driver) window.driver = window.driver.js.driver;
-                        callback();
-                    }
-                }, 40);
             }
         },
 

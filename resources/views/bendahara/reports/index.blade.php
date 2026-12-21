@@ -1,6 +1,9 @@
 <x-app-layout>
 @section('page-title', 'Laporan Keuangan Kas')
 
+{{-- ApexCharts hanya dimuat pada halaman yang benar-benar merender grafik. --}}
+<script src="{{ asset('vendor/apexcharts/apexcharts.min.js') }}"></script>
+
 <div class="space-y-6">
     <!-- Header Page Actions -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -276,90 +279,7 @@
             </span>
         </div>
 
-        <div class="p-2 sm:p-5 overflow-x-visible sm:overflow-x-auto w-full">
-            <table id="transactionsTable" class="w-full table-clean table-responsive-cards text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                    <tr>
-                        <th class="w-10 text-center">No</th>
-                        <th class="w-28">Tanggal</th>
-                        <th class="min-w-[130px]">Kategori</th>
-                        <th>Deskripsi</th>
-                        <th class="w-24 text-center">Tipe</th>
-                        <th class="text-right w-32">Jumlah</th>
-                        <th class="text-right w-36">Saldo Berjalan</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($transactions as $tx)
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td data-label="No" class="w-10 text-center text-xs text-slate-400 font-mono">
-                                {{ $loop->iteration }}
-                            </td>
-                            <td data-label="Tanggal" class="whitespace-nowrap text-xs sm:text-sm font-medium text-slate-700">
-                                {{ \Carbon\Carbon::parse($tx->tanggal_transaksi)->translatedFormat('d M Y') }}
-                            </td>
-                            <td data-label="Kategori" class="whitespace-nowrap">
-                                @php
-                                    $catName = $tx->kategori->nama_kategori ?? '-';
-                                @endphp
-                                @if($catName === 'Uang Kas')
-                                    <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-teal-50 text-teal-700 border border-teal-200/60 inline-flex items-center gap-1.5">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>{{ $catName }}
-                                    </span>
-                                @elseif($tx->jenis_transaksi === 'pemasukan')
-                                    <span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 inline-flex items-center gap-1.5">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>{{ $catName }}
-                                    </span>
-                                @else
-                                    <span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-red-50 text-red-700 border border-red-200/60 inline-flex items-center gap-1.5">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>{{ $catName }}
-                                    </span>
-                                @endif
-                            </td>
-                            <td data-label="Deskripsi" class="text-xs sm:text-sm text-slate-800">
-                                <span class="font-medium text-slate-900">{{ $tx->keterangan ?? '-' }}</span>
-                                <br>
-                                @if($tx->detailTransaksi->isNotEmpty())
-                                    @php
-                                        $studentNames = $tx->detailTransaksi->pluck('siswa.nama')->filter()->join(', ');
-                                    @endphp
-                                    @if($studentNames)
-                                        <div class="text-[11px] text-slate-400 mt-0.5 inline-flex items-center gap-1">
-                                            <span class="material-symbols-outlined text-xs">person</span>
-                                            <span>Siswa: {{ $studentNames }}</span>
-                                        </div>
-                                    @endif
-                                @endif
-                            </td>
-                            <td data-label="Tipe" class="whitespace-nowrap text-center">
-                                @if($tx->jenis_transaksi === 'pemasukan')
-                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 inline-flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-xs">arrow_downward</span>Pemasukan
-                                    </span>
-                                @else
-                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-rose-50 text-rose-600 border border-rose-200/60 inline-flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-xs">arrow_upward</span>Pengeluaran
-                                    </span>
-                                @endif
-                            </td>
-                            <td data-label="Jumlah" class="whitespace-nowrap text-right text-xs sm:text-sm font-bold {{ $tx->jenis_transaksi === 'pemasukan' ? 'text-emerald-600' : 'text-rose-600' }}">
-                                {{ $tx->jenis_transaksi === 'pemasukan' ? '+' : '-' }}Rp {{ number_format($tx->total_nominal, 0, ',', '.') }}
-                            </td>
-                            <td data-label="Saldo Berjalan" class="whitespace-nowrap text-right text-xs sm:text-sm font-bold text-slate-900 font-heading">
-                                Rp {{ number_format($tx->running_balance, 0, ',', '.') }}
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="py-12 text-center text-slate-400">
-                                <span class="material-symbols-outlined text-4xl text-slate-300 block mb-2">receipt_long</span>
-                                Tidak ada transaksi yang sesuai dengan filter pada rentang tanggal ini.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <x-report-mutations-table :transactions="$transactions" />
     </div>
 </div>
 
@@ -462,7 +382,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if ($('#transactionsTable tbody tr').length > 0 && !$('#transactionsTable tbody td[colspan]').length) {
             $('#transactionsTable').DataTable({
                 createdRow: function(row, data, dataIndex) {
-                    const labels = ['No', 'Tanggal', 'Kategori', 'Deskripsi', 'Tipe', 'Jumlah', 'Saldo Berjalan'];
+                    const labels = ['No', 'Tanggal', 'Kategori', 'Deskripsi', 'Tipe', 'Jumlah', 'Saldo Berjalan', 'Aksi'];
                     $('td', row).each(function(i) {
                         if (labels[i]) $(this).attr('data-label', labels[i]);
                     });

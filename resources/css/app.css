@@ -1,5 +1,5 @@
-@import 'flatpickr/dist/flatpickr.min.css';
-
+/* Flatpickr base styles come from the app.js Vite entry so landing pages,
+   which only load this stylesheet, don't pay for an unused datepicker. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -1081,6 +1081,18 @@ body.swal2-toast-shown .swal2-container.swal2-noanimation,
 :focus-visible {
   outline: 2px solid #1B4F72;
   outline-offset: 2px;
+}
+
+/* ─── Native Modal Dialog Scroll Containment & Backdrop ─── */
+dialog.app-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.app-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
 }
 
 

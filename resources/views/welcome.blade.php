@@ -37,13 +37,12 @@
     <!-- Preload First Frame Poster for Instant Hero Paint -->
     <link rel="preload" as="image" href="{{ asset('assets/hero-poster.jpg') }}" fetchpriority="high">
 
-    <!-- Satoshi, Plus Jakarta Sans & Material Symbols Fonts -->
+    <!-- Landing fonts: Satoshi (body), JetBrains Mono (telemetry), Material Symbols (icons) -->
     <link rel="preconnect" href="https://api.fontshare.com">
     <link href="https://api.fontshare.com/v2/css?f[]=satoshi@900,800,700,500,400&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
         rel="stylesheet">
@@ -120,8 +119,7 @@
 ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}
     </script>
 
-    <script src="{{ asset('vendor/jquery/jquery-3.7.1.min.js') }}"></script>
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/landing.js'])
+    @vite(['resources/css/app.css', 'resources/js/landing.js'])
 
     <style>
         :root {
@@ -296,9 +294,10 @@
         <section id="hero-mobile"
             class="block lg:hidden relative min-h-[92vh] sm:min-h-screen bg-[#060D17] bg-grid-subtle flex flex-col justify-between pt-32 sm:pt-36 pb-20 px-6 sm:px-12 overflow-hidden select-none">
 
-            <!-- Hero Background Image (Hero.png) -->
+            <!-- Hero Background Image (Hero.webp) -->
             <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                <img src="{{ asset('assets/Hero.png') }}" alt="MyCash Hero Background"
+                <img src="{{ asset('assets/Hero.webp') }}" alt="MyCash Hero Background"
+                    fetchpriority="high" decoding="async"
                     class="w-full h-full object-cover object-center opacity-70 select-none transition-opacity duration-500" />
 
                 <!-- Dark Gradient Overlay for Maximum Text Readability -->
@@ -360,15 +359,11 @@
                 <!-- Background Seamless Looping Video (with automatic fallback) -->
                 <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none flex items-center justify-center">
                     <video id="hero-loop-video"
-                        autoplay loop muted playsinline preload="auto"
+                        autoplay loop muted playsinline preload="metadata"
                         poster="{{ asset('assets/hero-poster.jpg') }}"
-                        data-sequence-base="{{ asset('assets/sequence') }}"
                         class="w-full h-full block object-contain">
                         <source src="{{ asset('assets/hero-loop.mp4') }}" type="video/mp4">
-                        <source src="/assets/hero-loop.mp4" type="video/mp4">
                     </video>
-                    <canvas id="hero-fallback-canvas" width="1920" height="1080"
-                        class="hidden w-full h-full object-contain"></canvas>
                     <img id="hero-fallback-img" src="{{ asset('assets/hero-poster.jpg') }}"
                         alt="MyCash Hero Showcase"
                         class="hidden w-full h-full object-contain select-none">
@@ -421,7 +416,8 @@
                     <div class="lg:col-span-6">
                         <div
                             class="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200/90 shadow-lg group bg-slate-100">
-                            <img src="{{ asset('assets/Hero.png') }}" alt="Pembukuan Kas Kelas Digital MyCash"
+                            <img src="{{ asset('assets/Hero.webp') }}" alt="Pembukuan Kas Kelas Digital MyCash"
+                                loading="lazy" decoding="async"
                                 class="w-full h-[320px] sm:h-[420px] object-cover transition-transform duration-700 group-hover:scale-105 select-none">
                         </div>
                     </div>

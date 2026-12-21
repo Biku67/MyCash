@@ -271,20 +271,23 @@ class KasTransactionService
         $completedPeriods = [];
         $partiallyPaidPeriods = [];
 
+        // Satu query agregat untuk seluruh periode, bukan satu SUM per periode.
+        $paidByPeriod = DetailTransaksiKas::where('id_siswa', $student->id)
+            ->whereIn('periode', $periods)
+            ->when($kelas->last_reset_at, function ($q) use ($kelas) {
+                $q->where('created_at', '>', $kelas->last_reset_at);
+            })
+            ->where('id_transaksi_kas', '!=', $transaction->id)
+            ->groupBy('periode')
+            ->selectRaw('periode, SUM(nominal) as total')
+            ->pluck('total', 'periode');
+
         foreach ($periods as $period) {
             if ($remainingToAllocate <= 0) {
                 break;
             }
 
-            // Check current sum already paid for this period (excluding this transaction)
-            $alreadyPaid = (float) DetailTransaksiKas::where('id_siswa', $student->id)
-                ->where('periode', $period)
-                ->when($kelas->last_reset_at, function ($q) use ($kelas) {
-                    $q->where('created_at', '>', $kelas->last_reset_at);
-                })
-                ->where('id_transaksi_kas', '!=', $transaction->id)
-                ->sum('nominal');
-
+            $alreadyPaid = (float) ($paidByPeriod->get($period) ?? 0);
             $needed = max(0.0, $nominalStandar - $alreadyPaid);
 
             if ($needed <= 0) {

@@ -89,22 +89,38 @@ class StudentController extends Controller
                         : '';
 
                     return '
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-full bg-navy/10 text-navy flex items-center justify-center font-bold text-xs flex-shrink-0">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-navy/10 text-navy flex items-center justify-center font-bold text-xs flex-shrink-0">
                             ' . $initial . '
                         </div>
-                        <div class="min-w-0">
+                        <div class="min-w-0 max-w-[125px] sm:max-w-[220px] md:max-w-none">
                             <p class="font-semibold text-gray-800 leading-tight truncate">' . e($student->nama) . '</p>
-                            <p class="text-[11px] text-gray-400 mt-0.5 truncate">' . e($email) . '</p>
+                            <p class="text-[10px] sm:text-[11px] text-gray-400 mt-0.5 truncate">' . e($email) . '</p>
                             ' . $badge . '
                         </div>
                     </div>';
                 })
                 ->addColumn('nis_badge', function ($student) {
-                    return '<span class="font-mono text-xs text-gray-700 bg-gray-50 px-2.5 py-1 rounded-md border border-gray-200/60">' . e($student->nis ?? '-') . '</span>';
+                    return '<span class="font-mono text-[11px] sm:text-xs text-gray-700 bg-gray-50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md border border-gray-200/60">' . e($student->nis ?? '-') . '</span>';
                 })
                 ->addColumn('contact', function ($student) {
                     return $student->no_hp ? e($student->no_hp) : '<span class="text-gray-400 italic text-xs">-</span>';
+                })
+                ->addColumn('detail_payload', function ($student) {
+                    return [
+                        'id' => $student->id,
+                        'nama' => $student->nama,
+                        'initial' => strtoupper(substr($student->nama, 0, 1)),
+                        'email' => $student->user->email ?? '-',
+                        'nis' => $student->nis ?? '-',
+                        'no_hp' => $student->no_hp ?: '-',
+                        'is_bendahara' => $student->isBendahara(),
+                        'edit_url' => route('wali-kelas.students.edit', $student->id),
+                        'delete_url' => route('wali-kelas.students.destroy', $student->id),
+                        'reset_url' => route('wali-kelas.students.resetPassword', $student->id),
+                        'appoint_url' => route('wali-kelas.students.appointBendahara', $student->id),
+                        'revoke_url' => route('wali-kelas.students.revokeBendahara', $student->id),
+                    ];
                 })
                 ->addColumn('actions', function ($student) {
                     $editUrl = route('wali-kelas.students.edit', $student->id);
@@ -133,8 +149,16 @@ class StudentController extends Controller
                            </form>';
 
                     return '
-                    <div class="flex items-center justify-end">
-                        <div class="relative action-dropdown-wrap inline-block text-left">
+                    <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button type="button"
+                                onclick="openWaliStudentDetailFromRow(this)"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-navy hover:text-navy-dark bg-navy/5 hover:bg-navy/10 border border-navy/15 rounded-lg transition-all shadow-xs"
+                                title="Lihat Rincian Siswa"
+                                aria-label="Lihat rincian siswa ' . $nama . '">
+                            <span class="material-symbols-outlined text-sm text-navy">visibility</span>
+                            <span>Detail</span>
+                        </button>
+                        <div class="relative action-dropdown-wrap hidden md:inline-block text-left">
                             <button type="button"
                                     onclick="toggleActionDropdown(this)"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-all shadow-xs"
