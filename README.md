@@ -88,21 +88,36 @@ Seluruh akun hasil seeder menggunakan kata sandi default: `password`
 
 ## Deploy ke Shared Hosting (`public_html` terpisah)
 
-Pada hosting yang document root-nya `public_html` terletak di luar direktori aplikasi Laravel, aset statis harus disalin ke sana setelah build. Jika tidak, request `/build/assets/*` dan `/assets/*` akan jatuh ke route fallback PHP di `routes/web.php` sehingga **setiap file CSS/JS/video mem-boot Laravel**.
+Pada hosting yang document root-nya `public_html` terletak di luar direktori aplikasi Laravel, aset statis perlu berada di `public_html`. Ada tiga cara, pilih sesuai akses yang tersedia.
+
+### Opsi A — Tanpa terminal, tanpa unggah file (paling mudah)
+
+Tidak perlu melakukan apa pun. `routes/web.php` sudah punya fallback yang menyajikan `assets/*`, `build/assets/*`, `vendor/*`, `favicon.ico`, dan `robots.txt` langsung dari `base_path('public')`. Aset pasti termuat; konsekuensinya setiap file aset dilayani lewat PHP (sedikit lebih lambat).
+
+### Opsi B — Tanpa terminal, unggah manual lewat cPanel File Manager (lebih cepat)
+
+Di komputer (Laragon):
+
+```bash
+npm run build
+powershell -ExecutionPolicy Bypass -File scripts/make-asset-archive.ps1
+```
+
+Lalu di cPanel: **File Manager → `public_html` → Upload `storage/app/mycash-assets.zip` → klik kanan → Extract**. Setelah itu aset dilayani Apache langsung dan bisa di-cache dengan header di `.htaccess`.
+
+### Opsi C — Ada terminal/SSH
 
 ```bash
 npm run build
 php scripts/sync-public-assets.php /path/ke/public_html
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
 Catatan:
-- Script hanya menyalin `public/build`, `public/assets`, dan `public/vendor`; `index.php` serta `.htaccess` milik hosting tidak ditimpa.
-- Aset lama ber-hash di `public_html/build/assets` dibersihkan otomatis.
+- Script/sinkronisasi hanya menyalin `public/build`, `public/assets`, dan `public/vendor`; `index.php` serta `.htaccess` milik hosting tidak ditimpa.
+- Aset lama ber-hash di `public_html/build/assets` dibersihkan otomatis oleh script sinkronisasi.
+- **Jalankan migrasi baru** (`2026_12_21_000001_add_performance_indexes` dan `2026_12_24_000001_add_mobile_api_token_to_users_table`). Tanpa terminal: import `database/sql/manual-migrations.sql` lewat phpMyAdmin, atau tambahkan satu Cron Job sekali jalan di cPanel yang menjalankan `/usr/local/bin/php /home/USER/NAMA_APP/artisan migrate --force`.
 - Salin aturan kompresi (`mod_deflate`) dan cache (`mod_expires` / `Cache-Control: immutable`) dari `public/.htaccess` ke `.htaccess` di `public_html`, karena `.htaccess` di dalam repo tidak aktif pada model hosting ini.
-- Route fallback aset tetap dipertahankan sebagai safety net bila sinkronisasi belum dijalankan.
 
 ## Autentikasi API Mobile
 

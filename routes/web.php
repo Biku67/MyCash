@@ -7,43 +7,68 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Fallback asset routes when shared hosting public_html is separate from base_path('public')
-Route::get('/assets/{assetPath}', function (string $assetPath) {
-    $allowed = [
-        'hero-loop.mp4' => 'video/mp4',
-        'hero-poster.jpg' => 'image/jpeg',
+/*
+|--------------------------------------------------------------------------
+| Fallback penyaji aset statis
+|--------------------------------------------------------------------------
+| Dipakai saat document root hosting (public_html) terpisah dari folder
+| base_path('public'), sehingga aset di public/build, public/assets, dan
+| public/vendor tidak ikut tersalin. Dengan ini aset tetap termuat tanpa perlu
+| akses terminal: request jatuh ke Laravel lalu file diambil dari base_path.
+|
+| Menyalin aset ke public_html tetap lebih cepat (dilayani web server langsung),
+| tapi tidak lagi wajib.
+*/
+$servePublicFile = function (string $relativePath, bool $immutable = false) {
+    $relativePath = str_replace('\\', '/', ltrim($relativePath, '/'));
+    if ($relativePath === '' || str_contains($relativePath, '..') || str_contains($relativePath, "\0")) {
+        abort(404);
+    }
+
+    $publicRoot = realpath(base_path('public'));
+    $fullPath = realpath(base_path('public') . '/' . $relativePath);
+
+    if ($publicRoot === false || $fullPath === false || !is_file($fullPath) || !str_starts_with($fullPath, $publicRoot)) {
+        abort(404);
+    }
+
+    $extension = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+    $fallbackMimes = [
+        'css' => 'text/css; charset=UTF-8',
+        'js' => 'application/javascript; charset=UTF-8',
+        'json' => 'application/json; charset=UTF-8',
+        'svg' => 'image/svg+xml',
+        'webp' => 'image/webp',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'ico' => 'image/x-icon',
+        'mp4' => 'video/mp4',
+        'webm' => 'video/webm',
+        'woff2' => 'font/woff2',
+        'webmanifest' => 'application/manifest+json',
     ];
-    if (!isset($allowed[$assetPath]) || !is_file($fullPath = base_path('public/assets/' . $assetPath))) {
-        abort(404);
-    }
-    $response = response()->file($fullPath, [
-        'Content-Type' => $allowed[$assetPath],
-        'Cache-Control' => 'public, max-age=604800',
-    ])->setAutoLastModified()->setAutoEtag();
-    $response->isNotModified(request());
+    $mime = $fallbackMimes[$extension] ?? (mime_content_type($fullPath) ?: 'application/octet-stream');
 
-    return $response;
-})->where('assetPath', 'hero-loop\.mp4|hero-poster\.jpg');
-
-Route::get('/build/assets/{file}', function (string $file) {
-    if (str_contains($file, '..')) {
-        abort(404);
-    }
-    $fullPath = base_path('public/build/assets/' . $file);
-    if (!is_file($fullPath)) {
-        abort(404);
-    }
-    $mime = str_ends_with($file, '.css')
-        ? 'text/css; charset=UTF-8'
-        : (str_ends_with($file, '.js') ? 'application/javascript; charset=UTF-8' : 'application/octet-stream');
     $response = response()->file($fullPath, [
         'Content-Type' => $mime,
-        'Cache-Control' => 'public, max-age=31536000, immutable',
+        'Cache-Control' => $immutable
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=604800',
     ])->setAutoLastModified()->setAutoEtag();
     $response->isNotModified(request());
 
     return $response;
-})->where('file', '[A-Za-z0-9._-]+');
+};
+
+Route::get('/assets/{path}', fn (string $path) => $servePublicFile('assets/' . $path))
+    ->where('path', '.*');
+Route::get('/build/assets/{path}', fn (string $path) => $servePublicFile('build/assets/' . $path, true))
+    ->where('path', '.*');
+Route::get('/vendor/{path}', fn (string $path) => $servePublicFile('vendor/' . $path))
+    ->where('path', '.*');
+Route::get('/favicon.ico', fn () => $servePublicFile('favicon.ico'));
+Route::get('/robots.txt', fn () => $servePublicFile('robots.txt'));
 
 Route::get('/dashboard', function () {
     $user = auth()->user();
