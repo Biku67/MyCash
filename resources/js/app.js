@@ -92,6 +92,9 @@ window.initSemanticDropdowns = function(container) {
     $target.each(function() {
         const $el = jQuery(this);
         if ($el.data('module-dropdown') || $el.hasClass('hydrated-semantic')) return;
+        // Lewati markup yang sudah dibangun Semantic UI (punya .menu sendiri)
+        // supaya tidak ter-hidrasi ulang menjadi dropdown bersarang.
+        if ($el.children('.menu').length) return;
         $el.addClass('hydrated-semantic');
 
         $el.dropdown({

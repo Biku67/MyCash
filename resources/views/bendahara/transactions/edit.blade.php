@@ -44,9 +44,9 @@
 
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kategori</label>
-                <select name="category" id="categorySelect" x-model="category" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl ui selection dropdown">
+                <select name="category" id="categorySelect" x-model="category" x-ref="categorySelect" required class="input-clean w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl">
                     <template x-for="opt in categoryOptions" :key="opt">
-                        <option :value="opt" x-text="opt" :selected="category === opt"></option>
+                        <option :value="opt" x-text="opt"></option>
                     </template>
                 </select>
                 @error('category')<p class="mt-1 text-xs text-rose-500">{{ $message }}</p>@enderror
@@ -124,20 +124,28 @@ function editTransactionForm() {
             return this.type === 'income' ? this.incomeCategories : this.expenseCategories;
         },
         init() {
+            this.syncCategory();
+
             this.$watch('type', (val) => {
                 if (val === 'income') {
                     this.category = this.incomeCategories[0] || 'Uang Kas';
                 } else {
                     this.category = this.expenseCategories[0] || 'Operasional Kelas';
                 }
-                this.$nextTick(() => {
-                    const $cat = $('#categorySelect');
-                    if ($cat.length && typeof $cat.dropdown === 'function') {
-                        $cat.dropdown('refresh');
-                        $cat.dropdown('set selected', this.category);
-                    }
-                });
+                this.$nextTick(() => this.syncCategory());
             });
+        },
+        syncCategory() {
+            // <select> native: pastikan kategori aktif selalu ada di daftar opsi
+            // milik tipe yang sedang dipilih, lalu selaraskan nilai elemennya.
+            const opts = this.categoryOptions;
+            if (!opts.includes(this.category)) {
+                this.category = opts[0] || '';
+            }
+            const el = this.$refs.categorySelect;
+            if (el) {
+                el.value = this.category;
+            }
         }
     }
 }

@@ -161,7 +161,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jenis Transaksi</label>
-                        <select name="type" id="typeSelect" x-model="selectedType" class="ui selection dropdown input-clean w-full">
+                        <select name="type" id="typeSelect" x-model="selectedType" class="input-clean w-full">
                             <option value="all" {{ $type === 'all' ? 'selected' : '' }}>Semua (Pemasukan & Pengeluaran)</option>
                             @forelse($jenisTransaksiList ?? [] as $jt)
                                 <option value="{{ strtolower($jt->nama) }}" {{ $type === strtolower($jt->nama) ? 'selected' : '' }}>Hanya {{ $jt->nama }}</option>
@@ -178,7 +178,7 @@
                                 <span class="material-symbols-outlined text-xs">info</span> Pilih jenis dahulu
                             </span>
                         </div>
-                        <select name="category_id" id="categorySelect" x-model="selectedCategoryId" :disabled="selectedType === 'all'" class="ui selection dropdown input-clean w-full" :class="{ 'disabled opacity-60 cursor-not-allowed': selectedType === 'all' }">
+                        <select name="category_id" id="categorySelect" x-model="selectedCategoryId" x-ref="categorySelect" :disabled="selectedType === 'all'" class="input-clean w-full">
                             <template x-if="selectedType === 'all'">
                                 <option value="">Pilih Jenis Transaksi Dulu</option>
                             </template>
@@ -186,7 +186,7 @@
                                 <option value="" x-text="selectedType === 'pemasukan' ? 'Semua Kategori Pemasukan' : 'Semua Kategori Pengeluaran'"></option>
                             </template>
                             <template x-for="cat in filteredCategories" :key="cat.id">
-                                <option :value="cat.id" x-text="cat.nama_kategori" :selected="selectedCategoryId == cat.id"></option>
+                                <option :value="cat.id" x-text="cat.nama_kategori"></option>
                             </template>
                         </select>
                     </div>
@@ -493,48 +493,30 @@ function reportFilterForm() {
         },
 
         init() {
-            this.$nextTick(() => {
-                this.syncCategoryDropdown();
-            });
+            this.syncCategory();
 
             this.$watch('selectedType', (newType) => {
                 const currentCat = this.categories.find(c => c.id == this.selectedCategoryId);
                 if (newType === 'all' || (currentCat && currentCat.tipe !== newType)) {
                     this.selectedCategoryId = '';
                 }
-                this.$nextTick(() => {
-                    this.syncCategoryDropdown();
-                });
+                this.$nextTick(() => this.syncCategory());
             });
         },
 
-        syncCategoryDropdown() {
-            const $cat = $('#categorySelect');
-            if (!$cat.length) return;
-            const $dropdown = $cat.closest('.ui.dropdown');
+        syncCategory() {
+            // <select> native (opsi dirender Alpine): cukup jaga agar nilai
+            // terpilih selalu valid untuk jenis transaksi yang aktif.
+            const isValid = this.selectedType !== 'all'
+                && this.filteredCategories.some(c => String(c.id) === String(this.selectedCategoryId));
 
-            if (this.selectedType === 'all') {
-                $cat.prop('disabled', true);
-                $dropdown.addClass('disabled');
-                if (typeof $cat.dropdown === 'function') {
-                    $cat.dropdown('set text', 'Pilih Jenis Transaksi Dulu');
-                    $cat.dropdown('set value', '');
-                }
-            } else {
-                $cat.prop('disabled', false);
-                $dropdown.removeClass('disabled');
-                if (typeof $cat.dropdown === 'function') {
-                    $cat.dropdown('refresh');
-                    if (this.selectedCategoryId) {
-                        $cat.dropdown('set selected', this.selectedCategoryId);
-                    } else {
-                        const defaultText = this.selectedType === 'pemasukan' 
-                            ? 'Semua Kategori Pemasukan' 
-                            : 'Semua Kategori Pengeluaran';
-                        $cat.dropdown('set text', defaultText);
-                        $cat.dropdown('set value', '');
-                    }
-                }
+            if (!isValid) {
+                this.selectedCategoryId = '';
+            }
+
+            const el = this.$refs.categorySelect;
+            if (el) {
+                el.value = this.selectedCategoryId ?? '';
             }
         }
     };
