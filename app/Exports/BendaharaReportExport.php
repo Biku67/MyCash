@@ -112,12 +112,12 @@ class BendaharaReportExport implements FromCollection, WithHeadings, WithStyles,
                 'no' => $no++,
                 'tanggal' => Carbon::parse($tx->tanggal_transaksi)->format('d/m/Y'),
                 'jenis' => ucfirst($tx->jenis_transaksi),
-                'kategori' => $tx->kategori->nama_kategori ?? '-',
-                'keterangan' => $desc,
+                'kategori' => \App\Support\ExportText::safe($tx->kategori->nama_kategori ?? '-'),
+                'keterangan' => \App\Support\ExportText::safe($desc),
                 'pemasukan' => $masuk,
                 'pengeluaran' => $keluar,
                 'saldo' => $running,
-                'dicatat_oleh' => $tx->bendahara->nama ?? 'Bendahara',
+                'dicatat_oleh' => \App\Support\ExportText::safe($tx->bendahara->nama ?? 'Bendahara'),
             ]);
         }
 

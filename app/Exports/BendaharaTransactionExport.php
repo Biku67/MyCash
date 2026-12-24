@@ -36,11 +36,11 @@ class BendaharaTransactionExport implements FromCollection, WithHeadings, WithSt
             return [
                 'no' => $no++,
                 'tanggal' => Carbon::parse($tx->tanggal_transaksi)->format('d/m/Y'),
-                'jenis' => $tx->jenisTransaksi->nama ?? ucfirst($tx->jenis_transaksi),
-                'kategori' => $tx->kategori->nama_kategori ?? '-',
-                'keterangan' => $tx->keterangan,
+                'jenis' => \App\Support\ExportText::safe($tx->jenisTransaksi->nama ?? ucfirst($tx->jenis_transaksi)),
+                'kategori' => \App\Support\ExportText::safe($tx->kategori->nama_kategori ?? '-'),
+                'keterangan' => \App\Support\ExportText::safe($tx->keterangan),
                 'nominal' => (float)$tx->total_nominal,
-                'dicatat_oleh' => $tx->bendahara->nama ?? 'Bendahara',
+                'dicatat_oleh' => \App\Support\ExportText::safe($tx->bendahara->nama ?? 'Bendahara'),
             ];
         });
     }

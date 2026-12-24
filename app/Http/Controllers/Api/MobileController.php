@@ -12,6 +12,7 @@ use App\Models\WaliKelas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class MobileController extends Controller
 {
@@ -83,6 +84,10 @@ class MobileController extends Controller
             $kodeKelas = $user->waliKelas->kelas()->first()?->kode_kelas;
         }
 
+        // Token dikeluarkan sekali saat login, hanya hash-nya yang disimpan.
+        $token = Str::random(64);
+        $user->forceFill(['mobile_api_token_hash' => hash('sha256', $token)])->save();
+
         return response()->json([
             'status' => 'success',
             'message' => 'Login berhasil!',
@@ -95,6 +100,8 @@ class MobileController extends Controller
                 'siswa' => $siswaData,
                 'bendahara' => $bendaharaData,
                 'wali_kelas' => $waliKelasData,
+                'token' => $token,
+                'token_type' => 'Bearer',
             ]
         ]);
     }
@@ -104,25 +111,21 @@ class MobileController extends Controller
      */
     public function dashboard(Request $request): JsonResponse
     {
-        $userId = $request->query('user_id');
-        $kodeKelas = $request->query('kode_kelas');
-
-        $user = $userId ? User::find($userId) : null;
-        $student = $user?->siswa;
-
-        if (!$kodeKelas && $user) {
-            $kodeKelas = $user->siswa?->kode_kelas
-                ?? $user->bendahara?->kode_kelas
-                ?? $user->waliKelas?->kelas()->first()?->kode_kelas;
+        $user = $this->authenticatedUser($request);
+        if (!$user) {
+            return $this->unauthorized();
         }
 
-        $kelas = $kodeKelas
-            ? Kelas::with(['waliKelas', 'bendahara'])->where('kode_kelas', $kodeKelas)->first()
-            : null;
+        $guard = $this->authorizeScope($request, $user);
+        if ($guard instanceof JsonResponse) {
+            return $guard;
+        }
+        [$kodeKelas] = $guard;
+        $student = $user->siswa;
 
+        $kelas = Kelas::with(['waliKelas', 'bendahara'])->where('kode_kelas', $kodeKelas)->first();
         if (!$kelas) {
-            $kelas = Kelas::with(['waliKelas', 'bendahara'])->first();
-            $kodeKelas = $kelas?->kode_kelas;
+            return $this->forbidden('Data kelas untuk akun ini tidak ditemukan.');
         }
 
         $feePeriodType = $kelas->tipe_periode ?? 'bulanan';
@@ -270,16 +273,16 @@ class MobileController extends Controller
      */
     public function history(Request $request): JsonResponse
     {
-        $kodeKelas = $request->query('kode_kelas');
-
-        if (!$kodeKelas) {
-            $userId = $request->query('user_id');
-            $user = $userId ? User::find($userId) : null;
-            $kodeKelas = $user?->siswa?->kode_kelas
-                ?? $user?->bendahara?->kode_kelas
-                ?? $user?->waliKelas?->kelas()->first()?->kode_kelas
-                ?? Kelas::first()?->kode_kelas;
+        $user = $this->authenticatedUser($request);
+        if (!$user) {
+            return $this->unauthorized();
         }
+
+        $guard = $this->authorizeScope($request, $user);
+        if ($guard instanceof JsonResponse) {
+            return $guard;
+        }
+        [$kodeKelas] = $guard;
 
         $chronological = TransaksiKas::with(['kategori', 'bendahara', 'jenisTransaksi'])
             ->where('kode_kelas', $kodeKelas)
@@ -311,6 +314,73 @@ class MobileController extends Controller
             'total' => $transactions->count(),
             'data' => $transactions
         ]);
+    }
+
+    /**
+     * Validasi token Bearer (atau parameter api_token) yang dikeluarkan saat login.
+     */
+    private function authenticatedUser(Request $request): ?User
+    {
+        $token = $request->bearerToken() ?: $request->input('api_token');
+        if (!is_string($token) || $token === '') {
+            return null;
+        }
+
+        $user = User::where('mobile_api_token_hash', hash('sha256', $token))->first();
+
+        return $user && $user->is_active && strtolower($user->roles->first()?->name ?? $user->role ?? '') !== 'admin'
+            ? $user
+            : null;
+    }
+
+    /**
+     * Pastikan klien hanya meminta data milik sendiri (userid & kelasnya sendiri).
+     *
+     * @return array{0: string}|JsonResponse
+     */
+    private function authorizeScope(Request $request, User $user): array|JsonResponse
+    {
+        $requestedUserId = $request->query('user_id');
+        if ($requestedUserId !== null && (int) $requestedUserId !== $user->id) {
+            return $this->forbidden('Akses ditolak. Token tidak sesuai dengan pengguna yang diminta.');
+        }
+
+        $allowedClasses = $this->allowedClasses($user);
+        $kodeKelas = $request->query('kode_kelas') ?: ($allowedClasses[0] ?? null);
+
+        if (!$kodeKelas || !in_array($kodeKelas, $allowedClasses, true)) {
+            return $this->forbidden('Akses ditolak. Kelas di luar hak akses akun ini.');
+        }
+
+        return [$kodeKelas];
+    }
+
+    private function allowedClasses(User $user): array
+    {
+        if ($user->siswa) {
+            return [$user->siswa->kode_kelas];
+        }
+        if ($user->bendahara) {
+            return [$user->bendahara->kode_kelas];
+        }
+        if ($user->waliKelas) {
+            return $user->waliKelas->kelas()->pluck('kode_kelas')->all();
+        }
+
+        return [];
+    }
+
+    private function unauthorized(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Token autentikasi tidak valid atau belum disertakan. Silakan login terlebih dahulu.',
+        ], 401);
+    }
+
+    private function forbidden(string $message): JsonResponse
+    {
+        return response()->json(['status' => 'error', 'message' => $message], 403);
     }
 
     private function findUserByIdentifier(string $identifier): ?User

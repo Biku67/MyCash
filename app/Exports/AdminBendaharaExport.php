@@ -23,11 +23,11 @@ class AdminBendaharaExport implements FromCollection, WithHeadings, WithStyles, 
         return $bendaharas->map(function ($b) use (&$no) {
             return [
                 'no' => $no++,
-                'nama' => $b->nama,
-                'email' => $b->user->email ?? '-',
-                'kelas' => $b->kelas ? ($b->kelas->nama_kelas . ' (' . $b->kode_kelas . ')') : $b->kode_kelas,
-                'nis' => $b->nis ?? '-',
-                'no_hp' => $b->no_hp ?? '-',
+                'nama' => \App\Support\ExportText::safe($b->nama),
+                'email' => \App\Support\ExportText::safe($b->user->email ?? '-'),
+                'kelas' => \App\Support\ExportText::safe($b->kelas ? ($b->kelas->nama_kelas . ' (' . $b->kode_kelas . ')') : $b->kode_kelas),
+                'nis' => \App\Support\ExportText::safe($b->nis ?? '-'),
+                'no_hp' => \App\Support\ExportText::safe($b->no_hp ?? '-'),
                 'total_siswa' => $b->kelas ? $b->kelas->siswa->count() : 0,
                 'status' => ($b->user && $b->user->is_active) ? 'Aktif' : 'Non-Aktif',
             ];

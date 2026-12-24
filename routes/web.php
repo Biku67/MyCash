@@ -26,6 +26,9 @@ Route::get('/assets/{assetPath}', function (string $assetPath) {
 })->where('assetPath', 'hero-loop\.mp4|hero-poster\.jpg');
 
 Route::get('/build/assets/{file}', function (string $file) {
+    if (str_contains($file, '..')) {
+        abort(404);
+    }
     $fullPath = base_path('public/build/assets/' . $file);
     if (!is_file($fullPath)) {
         abort(404);
@@ -60,7 +63,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::get('/logout', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->name('logout.get');
 });
 
 Route::middleware(['auth', 'role:bendahara'])->group(function () {

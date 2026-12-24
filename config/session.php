@@ -169,7 +169,10 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Di produksi cookie sesi otomatis diberi flag Secure (APP_ENV default-nya
+    // "production"), sehingga tidak perlu bergantung pada konfigurasi .env.
+    // Lingkungan lokal (APP_ENV=local) tetap bisa memakai http://.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV', 'production') === 'production'),
 
     /*
     |--------------------------------------------------------------------------

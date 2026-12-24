@@ -51,10 +51,10 @@ class BendaharaStudentExport implements FromCollection, WithHeadings, WithStyles
 
             return [
                 'no' => $no++,
-                'nama' => $student->nama,
-                'nis' => $student->nis ?? '-',
-                'email' => $student->user->email ?? '-',
-                'no_hp' => $student->no_hp ?? '-',
+                'nama' => \App\Support\ExportText::safe($student->nama),
+                'nis' => \App\Support\ExportText::safe($student->nis ?? '-'),
+                'email' => \App\Support\ExportText::safe($student->user->email ?? '-'),
+                'no_hp' => \App\Support\ExportText::safe($student->no_hp ?? '-'),
                 'total_dibayar' => $totalDibayar,
                 'total_tunggakan' => $totalTunggakan,
                 'status' => $status,

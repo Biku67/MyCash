@@ -104,6 +104,25 @@ Catatan:
 - Salin aturan kompresi (`mod_deflate`) dan cache (`mod_expires` / `Cache-Control: immutable`) dari `public/.htaccess` ke `.htaccess` di `public_html`, karena `.htaccess` di dalam repo tidak aktif pada model hosting ini.
 - Route fallback aset tetap dipertahankan sebagai safety net bila sinkronisasi belum dijalankan.
 
+## Autentikasi API Mobile
+
+Endpoint `/api/mobile/dashboard` dan `/api/mobile/history` **wajib** menyertakan token yang didapat dari `POST /api/mobile/login`:
+
+```
+Authorization: Bearer <token>
+```
+
+(Parameter `api_token` juga diterima.) Token disimpan sebagai hash SHA-256 di kolom `users.mobile_api_token_hash`; login baru mengganti token lama. Token hanya boleh mengakses `user_id` dan `kode_kelas` milik akun itu sendiri — permintaan ke kelas lain ditolak 403.
+
+> Konsekuensi: aplikasi mobile perlu menyimpan token hasil login dan mengirimkannya pada setiap request laporan. Jalankan `php artisan migrate` setelah update ini (migrasi `2026_12_24_000001_add_mobile_api_token_to_users_table`).
+
+## Catatan Keamanan Produksi
+
+- Set `APP_DEBUG=false` dan `APP_ENV=production`. Cookie sesi otomatis diberi flag `Secure` saat `APP_ENV=production` (lihat `config/session.php`); untuk hosting HTTPS di belakang proxy, `AppServiceProvider` memaksa skema HTTPS.
+- Middleware `App\Http\Middleware\SecurityHeaders` menambahkan `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP, serta HSTS pada request HTTPS. `public/.htaccess` juga menolak akses ke dotfile/file konfigurasi — salin aturan ini ke `.htaccess` di `public_html` bila document root terpisah.
+- Pendaftaran akun publik sengaja dimatikan; akun dibuat oleh Super Admin atau Wali Kelas. Logout hanya lewat `POST` dengan CSRF token.
+- Teks yang berasal dari user disanitasi sebelum ditulis ke Excel (`App\Support\ExportText`) untuk mencegah formula injection.
+
 ## Pengujian Otomatis
 
 Jalankan seluruh unit dan feature test menggunakan perintah berikut:

@@ -241,9 +241,12 @@
                 <button type="button" onclick="window.dispatchEvent(new CustomEvent('start-tour'))" class="p-1.5 text-gray-400 hover:text-navy hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center" title="Panduan Alur MyCash" aria-label="Panduan Alur MyCash">
                     <span class="material-symbols-outlined text-xl">help</span>
                 </button>
-                <a href="{{ route('logout.get') }}" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout" aria-label="Logout">
-                    <span class="material-symbols-outlined text-xl">logout</span>
-                </a>
+                <form method="POST" action="{{ route('logout') }}" class="contents">
+                    @csrf
+                    <button type="submit" onclick="return swalConfirmLogout(event)" class="hidden lg:inline-flex p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Logout" aria-label="Logout">
+                        <span class="material-symbols-outlined text-xl">logout</span>
+                    </button>
+                </form>
             </div>
         </header>
         <main class="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
@@ -423,7 +426,7 @@
                 } else if (anchor && anchor.href) {
                     window.location.href = anchor.href;
                 } else {
-                    window.location.href = "{{ route('logout.get') }}";
+                    const logoutForm = document.querySelector('form[action="{{ route('logout') }}"]'); if (logoutForm) HTMLFormElement.prototype.submit.call(logoutForm);
                 }
             }
         });
@@ -462,7 +465,7 @@
                 } else if (anchor && anchor.href && !anchor.href.startsWith('javascript:')) {
                     window.location.href = anchor.href;
                 } else {
-                    window.location.href = "{{ route('logout.get') }}";
+                    const logoutForm = document.querySelector('form[action="{{ route('logout') }}"]'); if (logoutForm) HTMLFormElement.prototype.submit.call(logoutForm);
                 }
             }
         });

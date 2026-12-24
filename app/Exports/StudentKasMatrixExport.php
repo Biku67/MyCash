@@ -40,8 +40,8 @@ class StudentKasMatrixExport implements FromCollection, WithHeadings, WithStyles
         foreach ($students as $student) {
             $row = [
                 'no'   => $no++,
-                'nis'  => $student->nis ?? '-',
-                'nama' => $student->nama,
+                'nis'  => \App\Support\ExportText::safe($student->nis ?? '-'),
+                'nama' => \App\Support\ExportText::safe($student->nama),
             ];
 
             foreach ($periods as $period) {

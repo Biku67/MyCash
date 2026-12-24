@@ -43,6 +43,18 @@
     </FilesMatch>
 </IfModule>
 
+# ── Defense in depth: jangan pernah sajikan file konfigurasi / dotfile ──
+# (berguna jika document root hosting tidak sengaja diarahkan ke root projek)
+<FilesMatch "^\.|^(composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|README\.md|vite\.config\.js|tailwind\.config\.js|postcss\.config\.js|mycash_design\.figcraft)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
